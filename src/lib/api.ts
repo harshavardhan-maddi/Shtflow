@@ -95,18 +95,38 @@ export async function downloadReportFile(type: string, format: 'csv' | 'excel') 
   URL.revokeObjectURL(url);
 }
 
-// Live WebSocket subscription with automatic reconnection
+// Live WebSocket subscription with graceful polling fallback (e.g., Vercel Serverless)
 export function subscribeRealtime(onEvent: (event: string, payload: Record<string, unknown>) => void): () => void {
   let ws: WebSocket | null = null;
   let closed = false;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
+  let consecutiveFailures = 0;
+
+  const startPollingFallback = () => {
+    if (closed || pollTimer) return;
+    pollTimer = setInterval(() => {
+      if (!closed && document.visibilityState === 'visible') {
+        onEvent('sync:poll', { source: 'poll' });
+      }
+    }, 30000);
+  };
 
   const connect = () => {
     if (closed) return;
+    if (consecutiveFailures >= 2) {
+      startPollingFallback();
+      return;
+    }
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws`;
+    let opened = false;
     try {
       ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        opened = true;
+        consecutiveFailures = 0;
+      };
       ws.onmessage = (evt) => {
         try {
           const data = JSON.parse(String(evt.data));
@@ -118,7 +138,13 @@ export function subscribeRealtime(onEvent: (event: string, payload: Record<strin
         }
       };
       ws.onclose = () => {
-        if (!closed) {
+        if (closed) return;
+        if (!opened) {
+          consecutiveFailures += 1;
+        }
+        if (consecutiveFailures >= 2) {
+          startPollingFallback();
+        } else {
           retryTimer = setTimeout(connect, 3500);
         }
       };
@@ -126,9 +152,8 @@ export function subscribeRealtime(onEvent: (event: string, payload: Record<strin
         // handled on close
       };
     } catch {
-      if (!closed) {
-        retryTimer = setTimeout(connect, 5000);
-      }
+      consecutiveFailures += 1;
+      startPollingFallback();
     }
   };
 
@@ -137,6 +162,7 @@ export function subscribeRealtime(onEvent: (event: string, payload: Record<strin
   return () => {
     closed = true;
     if (retryTimer) clearTimeout(retryTimer);
+    if (pollTimer) clearInterval(pollTimer);
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
       ws.close();
     }

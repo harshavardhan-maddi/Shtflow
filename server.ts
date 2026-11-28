@@ -3,11 +3,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import authRoutes from './src/server/routes/auth.ts';
-import orgRoutes from './src/server/routes/org.ts';
-import operationsRoutes from './src/server/routes/operations.ts';
+import { createApiApp } from './src/server/app.ts';
 import { realtimeHub } from './src/server/realtime.ts';
-import { dbProvider } from './src/db/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -54,37 +51,7 @@ const PORT = resolvePort();
 const HOST = resolveHost();
 
 async function startServer() {
-  const app = express();
-  app.set('trust proxy', 1);
-  app.use(express.json({ limit: '5mb' }));
-
-  // Ensure API responses are never served from stale cache
-  app.use('/api', (_req, res, next) => {
-    res.setHeader('Cache-Control', 'no-store');
-    next();
-  });
-
-  // Health probe (no DB probe on startup)
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'sht-workspace', timezone: 'Asia/Kolkata', database: dbProvider });
-  });
-
-  // Mount REST API routes
-  app.use('/api/auth', authRoutes);
-  app.use('/api', orgRoutes);
-  app.use('/api', operationsRoutes);
-
-  // Unknown API routes return clean JSON 404
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'API endpoint not found.' });
-  });
-
-  // Never fall through to HTML error pages on /api/*
-  app.use('/api', (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error('Unhandled API error:', err);
-    if (res.headersSent) return;
-    res.status(500).json({ error: 'Unexpected server error. Please try again.' });
-  });
+  const app = createApiApp();
 
   const server = http.createServer(app);
   realtimeHub.attach(server);

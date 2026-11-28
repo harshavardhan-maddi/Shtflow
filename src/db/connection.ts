@@ -3,6 +3,7 @@ import type { PoolConfig } from 'pg';
 export type DatabaseProvider = 'supabase' | 'postgres_url' | 'cloudsql';
 
 export interface DbEnvLike {
+  VERCEL?: string;
   SUPABASE_DB_URL?: string;
   DATABASE_URL?: string;
   DIRECT_URL?: string;
@@ -93,14 +94,17 @@ export function resolveSslConfig(
 }
 
 export function resolveDbPoolConfig(env: DbEnvLike): PoolConfig {
+  const isServerless = Boolean(env.VERCEL);
+  const max = isServerless ? 5 : 10;
+  const idleTimeoutMillis = isServerless ? 15000 : 30000;
   const url = getPrimaryConnectionUrl(env);
   if (url) {
     const ssl = resolveSslConfig(url, env);
     return {
       connectionString: ssl ? stripSslModeFromUrl(url) : url,
       ssl,
-      max: 10,
-      idleTimeoutMillis: 30000,
+      max,
+      idleTimeoutMillis,
       connectionTimeoutMillis: 15000,
     };
   }
@@ -111,8 +115,8 @@ export function resolveDbPoolConfig(env: DbEnvLike): PoolConfig {
     user: env.SQL_USER,
     password: env.SQL_PASSWORD,
     database: env.SQL_DB_NAME,
-    max: 10,
-    idleTimeoutMillis: 30000,
+    max,
+    idleTimeoutMillis,
     connectionTimeoutMillis: 15000,
   };
 }

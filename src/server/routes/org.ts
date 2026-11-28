@@ -255,6 +255,22 @@ router.patch('/employees/:id', requireAuth, requireRoles('super_admin', 'admin_h
     const [existing] = await db.select().from(employees).where(eq(employees.id, targetId)).limit(1);
     if (!existing) return res.status(404).json({ error: 'Employee not found.' });
 
+    const primaryAdminId = (process.env.MAIN_ADMIN_USER_ID || 'SASHT').trim().toUpperCase();
+    const isPrimaryAdmin = existing.employeeId.toUpperCase() === primaryAdminId;
+
+    if (existing.roleSlug === 'super_admin' && actor.roleSlug !== 'super_admin') {
+      return res.status(403).json({ error: 'Only Super Admin can modify a Super Admin account.' });
+    }
+
+    if (isPrimaryAdmin) {
+      if (body.status !== undefined && String(body.status) !== 'Active') {
+        return res.status(400).json({ error: 'The primary Super Admin account must remain Active.' });
+      }
+      if (body.roleSlug !== undefined && String(body.roleSlug) !== 'super_admin') {
+        return res.status(400).json({ error: 'The primary Super Admin role cannot be downgraded.' });
+      }
+    }
+
     const updates: Partial<typeof employees.$inferInsert> = {
       updatedAt: new Date(),
     };
@@ -277,7 +293,7 @@ router.patch('/employees/:id', requireAuth, requireRoles('super_admin', 'admin_h
       const [r] = await db.select().from(roles).where(eq(roles.slug, updates.roleSlug)).limit(1);
       if (r) updates.roleId = r.id;
     }
-    if (body.mobile && normalizeMobile(String(body.mobile)).length >= 10) {
+    if (!isPrimaryAdmin && body.mobile && normalizeMobile(String(body.mobile)).length >= 10) {
       const clean = normalizeMobile(String(body.mobile));
       const { hash, salt } = hashSecret(clean);
       updates.mobileHash = hash;
