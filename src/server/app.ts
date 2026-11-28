@@ -22,11 +22,17 @@ export function createApiApp(): express.Express {
 
   // Health probe (no DB probe on startup)
   app.get('/api/health', (_req, res) => {
+    const configured = Boolean(
+      process.env.SUPABASE_DB_URL?.trim() ||
+        process.env.DATABASE_URL?.trim() ||
+        process.env.SQL_HOST?.trim(),
+    );
     res.json({
       ok: true,
       service: 'sht-workspace',
       timezone: 'Asia/Kolkata',
       database: dbProvider,
+      configured,
     });
   });
 

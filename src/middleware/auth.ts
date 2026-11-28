@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { employees, userSessions } from '../db/schema.ts';
-import { adminAuth } from '../lib/firebase-admin.ts';
+import { getAdminAuth } from '../lib/firebase-admin.ts';
 import { hashSessionToken, hashSecret } from '../server/crypto.ts';
 import { ensureSeeded } from '../server/seed.ts';
 import {
@@ -122,7 +122,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
 
     // 2. Fallback to Firebase ID Token verification
     try {
-      const decoded = await adminAuth.verifyIdToken(token);
+      const decoded = await getAdminAuth().verifyIdToken(token);
       if (!decoded.email) {
         return res.status(401).json({ error: 'Verified Google account must include an email address.' });
       }

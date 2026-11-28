@@ -1,11 +1,14 @@
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
+import pg from 'pg';
+import type { Pool as PgPool } from 'pg';
 import * as schema from './schema.ts';
 import { resolveDatabaseProvider, resolveDbPoolConfig } from './connection.ts';
 
+const { Pool } = pg;
+
 declare global {
-  var _postgresPool: Pool | undefined;
+  var _postgresPool: PgPool | undefined;
 }
 
 export const dbProvider = resolveDatabaseProvider(process.env);

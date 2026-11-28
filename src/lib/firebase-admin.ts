@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { getAuth, type Auth } from 'firebase-admin/auth';
 
 function resolveFirebaseProjectId(): string | undefined {
   if (process.env.FIREBASE_PROJECT_ID?.trim()) {
@@ -15,9 +15,14 @@ function resolveFirebaseProjectId(): string | undefined {
   }
 }
 
-if (!getApps().length) {
-  const projectId = resolveFirebaseProjectId();
-  initializeApp(projectId ? { projectId } : {});
-}
+let cachedAuth: Auth | null = null;
 
-export const adminAuth = getAuth();
+export function getAdminAuth(): Auth {
+  if (cachedAuth) return cachedAuth;
+  if (!getApps().length) {
+    const projectId = resolveFirebaseProjectId();
+    initializeApp(projectId ? { projectId } : {});
+  }
+  cachedAuth = getAuth();
+  return cachedAuth;
+}
