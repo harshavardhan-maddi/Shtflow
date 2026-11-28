@@ -1,0 +1,6 @@
+{
+  "name": "SHT Workspace",
+  "description": "Sakith Harvan Technologies Employee Workspace & Workforce Management Platform — connected Web Admin Dashboard and Mobile Staff Workspace with real-time PostgreSQL synchronization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

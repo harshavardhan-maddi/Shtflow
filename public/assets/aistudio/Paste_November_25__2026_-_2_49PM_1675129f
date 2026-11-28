@@ -1,0 +1,1305 @@
+# MASTER DEVELOPMENT PROMPT
+# SAKITH HARVAN TECHNOLOGIES — EMPLOYEE WORKSPACE & MANAGEMENT SYSTEM
+
+Build a complete, production-ready **Employee Workspace and Workforce Management Platform** for **Sakith Harvan Technologies (SHT)**.
+
+The platform must consist of two connected applications:
+
+1. **Android Mobile Application** – Dedicated to staff members and team leaders.
+2. **Web-Based Admin Dashboard** – Dedicated to administrators, management and authorised team leaders.
+
+Both applications must use the same backend, database, authentication system and real-time data.
+
+This must be a fully functional application, not just a UI prototype. Every button, form, action, dashboard, attendance operation, task update and approval workflow must work with actual backend data.
+
+---
+
+# 1. COMPANY BRANDING & IDENTITY
+
+**Company:** Sakith Harvan Technologies
+
+**Product Name:** SHT Workspace
+
+**Tagline:** One Workspace. Every Task. One Team.
+
+**Official Company Logo:** Use the uploaded original SHT logo.
+
+### Strict branding requirements
+
+- Use the exact original company logo.
+- Preserve the original blue colour and geometry.
+- Never recreate, recolour, stretch or distort the logo.
+- Use the original logo on the app splash screen, login screen, navigation and admin dashboard.
+
+### Colour Theme
+
+Use a premium corporate design based on the official blue logo.
+
+Primary colours:
+- Royal Blue – Primary brand colour.
+- Navy Blue – Dark surfaces and navigation.
+- White – Main background.
+- Light Blue – Secondary elements.
+- Soft Grey – Backgrounds and dividers.
+- Green – Completed tasks and approved requests.
+- Orange – Pending tasks and warnings.
+- Red – Rejected requests and absent status.
+- Purple – Special events and permissions.
+
+The overall appearance should be modern, clean, premium and professional.
+
+---
+
+# 2. APPLICATION ARCHITECTURE
+
+Develop the following two interconnected applications.
+
+## A. Android Application — Staff Workspace
+
+The Android application is for:
+- Administrators (with mobile access if enabled).
+- Team Leaders.
+- Regular Staff Members.
+
+Staff should be able to access their complete work-related information through a simple mobile interface.
+
+## B. Web Application — Admin Workspace
+
+The web application is for:
+- Super Admin.
+- Administrator.
+- HR / Management.
+- Team Leaders (with restricted access).
+
+The admin dashboard should provide complete control over employees, teams, tasks, attendance, holidays, leave requests and organisation activities.
+
+Both applications must synchronise data in real time.
+
+---
+
+# 3. ROLE-BASED ACCESS CONTROL (RBAC)
+
+Create a flexible role-based permission system.
+
+### Role 1: Super Admin
+
+Full control over the entire organisation.
+
+Permissions:
+- Create and manage administrators.
+- Add, edit, deactivate and remove staff.
+- Create and manage employee roles.
+- Create and manage teams.
+- Assign team leaders.
+- Assign tasks to employees and teams.
+- Monitor all attendance.
+- Approve or reject leave requests.
+- Add holidays and official events.
+- Configure working hours.
+- View all reports and analytics.
+- Manage organisation settings.
+- View audit logs and system activities.
+
+### Role 2: Administrator / HR
+
+Permissions depend on the access assigned by Super Admin.
+
+- Add and manage staff.
+- Manage employee information.
+- Create teams.
+- Assign tasks.
+- Monitor attendance.
+- Manage leave requests.
+- Add holidays if permitted.
+- Generate reports.
+- View staff performance.
+
+### Role 3: Team Leader
+
+Team Leaders should only manage their assigned teams.
+
+Permissions:
+- View team members.
+- View team attendance.
+- Assign tasks to team members.
+- Divide larger tasks into subtasks.
+- Monitor task progress.
+- Review daily work updates.
+- Request progress corrections.
+- Approve task completion if authorised.
+- View team leave information.
+- Submit team performance reports.
+- Report employee absences to administration.
+
+Team leaders must not access organisation-wide administrative settings unless explicitly authorised.
+
+### Role 4: Staff Member
+
+Staff members should only access their own personal workspace and permitted team information.
+
+Permissions:
+- View personal profile.
+- Punch in and punch out.
+- View assigned tasks.
+- Update task progress.
+- Submit daily work reports.
+- Request leave and permissions.
+- View leave history.
+- View holidays.
+- View personal attendance calendar.
+- View permitted team calendar information.
+- Receive notifications.
+- View assigned team and team leader.
+
+Staff must never access another employee's private information, salary details or administrative controls.
+
+---
+
+# 4. EMPLOYEE MANAGEMENT — ADMIN DASHBOARD
+
+Create a complete Employee Management module.
+
+The administrator should be able to add staff through a form.
+
+### Employee information fields
+
+- Employee Full Name.
+- Employee ID (Unique).
+- Official Email Address.
+- Personal / Contact Mobile Number.
+- Profile Photograph.
+- Designation.
+- Department.
+- Employee Role.
+- Assigned Team.
+- Team Leader.
+- Date of Joining.
+- Employment Type.
+- Daily Working Hours.
+- Weekly Working Days.
+- Shift Start Time.
+- Shift End Time.
+- Break Duration.
+- Employee Status (Active / Inactive / On Leave).
+
+### Employee management features
+
+- Add new employees.
+- Edit employee details.
+- Deactivate employees.
+- Reactivate employees.
+- Search by name, Employee ID or email.
+- Filter by department, team and role.
+- View individual employee profiles.
+- View individual attendance history.
+- View task history.
+- View leave history.
+- Reset employee login access.
+- Export employee information.
+
+Employee ID must be unique throughout the organisation.
+
+Support bulk employee creation using CSV or Excel import.
+
+---
+
+# 5. STAFF LOGIN & AUTHENTICATION
+
+Create a simple and secure login experience.
+
+### Staff Login
+
+Staff should log in using:
+
+- Employee ID.
+- Registered Mobile Number.
+
+The mobile number must match the number registered by the administrator.
+
+Security requirements:
+- Verify login using OTP or an equivalent secure second-factor mechanism.
+- Do not store mobile numbers or passwords in plain text.
+- Implement secure session management.
+- Add logout functionality.
+- Provide session expiry and account recovery.
+- Prevent unauthorised access.
+- Apply server-side role and permission verification.
+
+Do not allow a staff member to change their Employee ID.
+
+### First-Time Login
+
+When a staff member logs in for the first time:
+
+1. Verify employee identity.
+2. Display organisation details.
+3. Show Terms and Conditions.
+4. Show Privacy Policy.
+5. Request acceptance and consent.
+6. Save acceptance status, policy version and timestamp.
+7. Redirect to the staff dashboard.
+
+Store the consent record securely.
+
+---
+
+# 6. STAFF DASHBOARD — ANDROID APP
+
+Design an attractive home dashboard.
+
+The dashboard should show:
+
+### Welcome Section
+
+- Employee profile picture.
+- Employee name.
+- Employee ID.
+- Designation.
+- Team name.
+- Team Leader name.
+- Current date and day.
+
+### Attendance Card
+
+Display:
+- Today's attendance status.
+- Punch-in time.
+- Punch-out time.
+- Total working hours.
+- Break duration.
+- Remaining working hours.
+- Current attendance status.
+
+Provide a prominent attendance button.
+
+Before punch-in:
+
+**PUNCH IN**
+
+After successful punch-in:
+
+**PUNCHED IN — PUNCH OUT**
+
+After punch-out:
+
+**TODAY'S ATTENDANCE COMPLETED**
+
+Show a running work-duration indicator while punched in.
+
+### Task Summary
+
+Display:
+- Total assigned tasks.
+- Pending tasks.
+- In-progress tasks.
+- Completed tasks.
+- Overdue tasks.
+
+### Quick Actions
+
+- My Tasks.
+- Daily Updates.
+- Attendance.
+- Apply Leave.
+- Team Calendar.
+- Holidays.
+- My Profile.
+
+---
+
+# 7. ATTENDANCE MANAGEMENT SYSTEM
+
+This is one of the most important modules.
+
+Create a complete employee punch-in and punch-out system.
+
+### Staff Attendance
+
+Employees can:
+- Punch in when starting work.
+- Punch out when completing work.
+- View punch-in and punch-out history.
+- View total working hours.
+- View break duration.
+- View attendance status.
+- Request attendance correction if they forget to punch.
+
+### Attendance Rules
+
+- Only one active attendance session per employee.
+- Prevent duplicate punch-ins.
+- Punch-out must be associated with an existing punch-in.
+- Calculate working duration using server timestamps.
+- Do not allow employees to edit attendance records directly.
+- Any correction must go through an approval workflow.
+- Store attendance records permanently according to the organisation's retention policy.
+
+### Attendance Status
+
+Use different labels:
+
+- Present.
+- Late.
+- Half Day.
+- Absent.
+- On Leave.
+- Holiday.
+- Weekly Off.
+- Incomplete Punch.
+
+Attendance rules should be configurable by the administrator.
+
+### Attendance Admin Dashboard
+
+Show:
+- Employees currently punched in.
+- Employees who have punched out.
+- Employees not yet punched in.
+- Late arrivals.
+- Absent employees.
+- Average working hours.
+- Daily attendance percentage.
+- Monthly attendance summary.
+
+Provide date-wise and employee-wise filtering.
+
+### Additional Attendance Features
+
+- Shift configuration.
+- Grace period configuration.
+- Working-hour calculation.
+- Break tracking.
+- Attendance correction requests.
+- Monthly attendance export.
+- Attendance audit history.
+
+Never automatically mark an employee absent simply because they have not punched in early in the day. Apply absence rules after the configured attendance deadline.
+
+---
+
+# 8. TASK MANAGEMENT SYSTEM
+
+Create a complete task assignment and tracking module.
+
+### Admin Task Creation
+
+Administrators can create tasks with:
+
+- Task Title.
+- Task Description.
+- Task ID (Auto Generated).
+- Task Category.
+- Priority.
+- Assigned Employee.
+- Assigned Team.
+- Assigned Team Leader.
+- Start Date.
+- Due Date.
+- Estimated Working Hours.
+- Attachments.
+- Reference Links.
+- Instructions.
+- Expected Deliverables.
+
+### Task Priority
+
+Use:
+
+- Critical.
+- High.
+- Medium.
+- Low.
+
+### Task Status
+
+Use:
+
+- Assigned.
+- Accepted.
+- In Progress.
+- On Hold.
+- Submitted for Review.
+- Revision Required.
+- Completed.
+- Cancelled.
+- Overdue.
+
+### Staff Task View
+
+Staff members can see:
+
+- All assigned tasks.
+- Task descriptions.
+- Due dates.
+- Priority.
+- Task instructions.
+- Attachments.
+- Expected deliverables.
+- Current status.
+
+Staff should be able to:
+
+- Accept a task.
+- Start working.
+- Update progress.
+- Submit work.
+- Upload files.
+- Add comments.
+- Report blockers.
+- Request clarification.
+- Submit for review.
+
+### Task Progress Tracking
+
+Implement progress indicators from 0% to 100%.
+
+Allow staff to submit progress updates with:
+- Progress percentage.
+- Work completed.
+- Work remaining.
+- Challenges faced.
+- Supporting attachments.
+- Update date and time.
+
+Maintain a complete task activity timeline.
+
+Staff must not be able to directly mark tasks as approved or completed if an authorised review is required.
+
+---
+
+# 9. TEAM MANAGEMENT
+
+Create a dedicated Team Management module.
+
+### Admin Features
+
+Administrators can:
+
+- Create teams.
+- Add team names.
+- Add team descriptions.
+- Assign departments.
+- Select team leaders.
+- Add team members.
+- Remove members.
+- Change team leaders.
+- View team activities.
+
+### Team Leader Features
+
+Team leaders should have a separate Team Workspace.
+
+They can:
+
+- View all assigned team members.
+- View team attendance.
+- Assign tasks to team members.
+- Distribute work.
+- Create subtasks.
+- Monitor task progress.
+- Review daily updates.
+- Track overdue tasks.
+- Submit team reports.
+- Request assistance from administration.
+
+### Team Dashboard
+
+Display:
+
+- Team members count.
+- Present members.
+- Absent members.
+- Members on leave.
+- Active tasks.
+- Completed tasks.
+- Pending tasks.
+- Overdue tasks.
+- Overall team progress.
+
+Team leaders must only manage their authorised teams.
+
+---
+
+# 10. DAILY WORK REPORTS & UPDATES
+
+Create a Daily Work Update module.
+
+Staff should submit a daily work report.
+
+### Daily Update Form
+
+Fields:
+
+- Date.
+- Employee ID.
+- Assigned Task.
+- Work Completed Today.
+- Progress Percentage.
+- Work Remaining.
+- Issues / Challenges.
+- Next Day Plan.
+- Attachments.
+
+### Daily Update Features
+
+- Submit multiple updates if needed.
+- View previous updates.
+- Edit updates before review.
+- Maintain submission timestamps.
+- Link updates with assigned tasks.
+- Allow team leaders to review updates.
+- Allow administrators to monitor daily reports.
+- Add review comments.
+
+### Admin Dashboard
+
+Display:
+- Employees who submitted daily reports.
+- Employees who have not submitted updates.
+- Total reports submitted.
+- Pending reviews.
+- Team-wise progress.
+- Individual work summaries.
+
+Generate daily, weekly and monthly reports.
+
+---
+
+# 11. LEAVE & PERMISSION MANAGEMENT
+
+Create a complete Leave Management System.
+
+### Staff Leave Application
+
+Employees can request:
+
+**Leave Types:**
+- Casual Leave.
+- Sick Leave.
+- Personal Leave.
+- Emergency Leave.
+- Official Leave.
+- Half-Day Leave.
+- Unpaid Leave.
+
+**Permission Types:**
+- Late Arrival Permission.
+- Early Departure Permission.
+- Short Break Permission.
+- Personal Work Permission.
+- Other Permission.
+
+### Leave Application Form
+
+Fields:
+
+- Leave Type.
+- Start Date.
+- End Date.
+- Full Day / Half Day.
+- Reason.
+- Supporting Document (Optional).
+- Contact Details During Leave.
+
+### Permission Form
+
+Fields:
+
+- Permission Type.
+- Date.
+- Start Time.
+- End Time.
+- Reason.
+
+### Approval Workflow
+
+1. Staff submits a request.
+2. Team Leader receives a notification.
+3. Team Leader reviews the request.
+4. Team Leader recommends or rejects based on assigned authority.
+5. HR / Admin provides final approval where required.
+6. Staff receives the decision notification.
+
+Make the approval hierarchy configurable.
+
+### Request Status
+
+- Pending.
+- Under Review.
+- Approved.
+- Rejected.
+- Cancelled.
+
+### Staff Leave Dashboard
+
+Display:
+- Total approved leaves.
+- Pending leave requests.
+- Rejected requests.
+- Upcoming approved leaves.
+- Leave history.
+
+Employees must not be allowed to approve their own leave requests.
+
+---
+
+# 12. HOLIDAY MANAGEMENT
+
+Create a Holiday Management module accessible through the admin dashboard.
+
+Administrators can:
+
+- Add holidays.
+- Edit holidays.
+- Delete holidays.
+- Add holiday names.
+- Set holiday dates.
+- Add holiday descriptions.
+- Select holiday types.
+- Configure holidays for the entire organisation or selected teams.
+
+Holiday categories:
+
+- National Holidays.
+- State Holidays.
+- Festival Holidays.
+- Organisation Holidays.
+- Special Holidays.
+
+Staff can view all applicable holidays in the Android app.
+
+Display upcoming holidays on the home dashboard.
+
+Approved holidays should be reflected in attendance calculations and calendars.
+
+---
+
+# 13. EMPLOYEE ATTENDANCE & LEAVE CALENDAR
+
+Create an interactive calendar inside the Android application and web dashboard.
+
+The calendar should show attendance and official leave information.
+
+### Calendar Colour Labelling
+
+Use the following colour system:
+
+- Green: Present.
+- Red: Absent.
+- Orange: Late Arrival.
+- Blue: Approved Leave.
+- Purple: Permission.
+- Yellow: Half Day.
+- Grey: Weekly Off.
+- Dark Blue: Organisation Holiday.
+- Light Grey: Future / No Attendance Recorded.
+
+Display a clear colour legend.
+
+### Staff Calendar
+
+Staff should see:
+- Their personal attendance.
+- Their approved leave dates.
+- Their permission dates.
+- Holidays.
+- Weekly offs.
+- Absent dates.
+- Monthly attendance summary.
+
+### Team Calendar
+
+Team leaders can view authorised team information.
+
+Display:
+- Team members' approved leaves.
+- Team members' absences.
+- Team holidays.
+- Team attendance overview.
+
+### Admin Calendar
+
+Administrators can view the organisation-wide calendar.
+
+Provide filters for:
+
+- Individual Employee.
+- Department.
+- Team.
+- Role.
+- Date Range.
+- Attendance Status.
+
+Clicking a calendar date should open a bottom sheet in Android containing the relevant date details.
+
+Protect personal leave reasons and sensitive information from unauthorised viewers.
+
+---
+
+# 14. NOTIFICATIONS & ANNOUNCEMENTS
+
+Implement a central notification system.
+
+### Notifications for Staff
+
+- New task assigned.
+- Task deadline approaching.
+- Task overdue.
+- Daily update reminder.
+- Leave approved.
+- Leave rejected.
+- Permission approved.
+- Attendance reminder.
+- Holiday announcement.
+- Team announcement.
+- Admin announcement.
+
+### Notifications for Team Leaders
+
+- New team member added.
+- Task progress submitted.
+- Daily update received.
+- Leave request received.
+- Team member absent.
+- Task deadline approaching.
+
+### Notifications for Admin
+
+- New employee added.
+- New leave request.
+- New permission request.
+- Attendance correction request.
+- Task completion submission.
+- Daily reports pending.
+- Overdue task notifications.
+
+Use Android push notifications and in-app notifications.
+
+---
+
+# 15. ADMIN DASHBOARD — WEB APPLICATION
+
+Create a premium enterprise-style web dashboard.
+
+### Sidebar Navigation
+
+1. Overview.
+2. Employee Management.
+3. Roles & Permissions.
+4. Team Management.
+5. Task Management.
+6. Attendance Management.
+7. Daily Work Reports.
+8. Leave Management.
+9. Permission Management.
+10. Holiday Management.
+11. Organisation Calendar.
+12. Notifications.
+13. Reports & Analytics.
+14. Audit Logs.
+15. Settings.
+
+### Admin Overview Dashboard
+
+Show attractive analytics cards:
+
+- Total Employees.
+- Active Employees.
+- Present Today.
+- Absent Today.
+- On Leave.
+- Currently Working.
+- Total Active Tasks.
+- Completed Tasks.
+- Overdue Tasks.
+- Pending Leave Requests.
+
+Include:
+
+- Attendance overview chart.
+- Task completion chart.
+- Team performance chart.
+- Employee activity timeline.
+- Recent applications and requests.
+- Upcoming holidays.
+- Pending admin actions.
+
+All dashboard numbers and charts must be connected to actual database records.
+
+---
+
+# 16. REPORTS & ANALYTICS
+
+Generate reports for:
+
+### Employee Reports
+- Employee directory.
+- Employee activity.
+- Individual performance.
+- Employee attendance.
+- Employee task history.
+
+### Attendance Reports
+- Daily attendance.
+- Weekly attendance.
+- Monthly attendance.
+- Late arrival report.
+- Absence report.
+- Working hours report.
+- Leave report.
+
+### Task Reports
+- Assigned tasks.
+- Completed tasks.
+- Pending tasks.
+- Overdue tasks.
+- Team-wise performance.
+- Individual task performance.
+
+### Team Reports
+- Team attendance.
+- Team productivity.
+- Team task completion.
+- Team daily updates.
+
+Allow exporting reports in:
+
+- PDF.
+- Excel.
+- CSV.
+
+---
+
+# 17. ANDROID APP UI/UX DESIGN
+
+This is a very important requirement.
+
+The Android app should have a distinctive, premium design inspired by the official SHT logo.
+
+### Overall UI Style
+
+Use:
+- Modern Material Design 3 principles.
+- Rounded cards.
+- Soft shadows.
+- Clean spacing.
+- Premium typography.
+- Blue and white colour theme.
+- Subtle animations.
+- Smooth page transitions.
+- Consistent icons.
+- Responsive layouts.
+
+### Bottom Navigation
+
+Use a maximum of five main navigation items:
+
+1. Home.
+2. My Tasks.
+3. Attendance.
+4. Calendar.
+5. Profile.
+
+Additional actions should be available through the appropriate pages and bottom sheets.
+
+### Important Interaction Rule
+
+**DO NOT USE TRADITIONAL DIALOG BOXES OR POP-UP MODALS IN THE ANDROID APPLICATION.**
+
+Use modern, native-feeling bottom sheets for required actions.
+
+Examples:
+
+- Punch-in confirmation → Bottom Sheet.
+- Punch-out confirmation → Bottom Sheet.
+- Apply Leave → Full-height Bottom Sheet.
+- Permission Request → Bottom Sheet.
+- Task Details → Bottom Sheet or dedicated page.
+- Task Progress Update → Bottom Sheet.
+- Calendar Date Details → Bottom Sheet.
+- Filter Selection → Bottom Sheet.
+- Profile Actions → Bottom Sheet.
+
+Use full-screen pages for larger workflows where a bottom sheet would become difficult to use.
+
+Do not use browser-style alert boxes.
+
+---
+
+# 18. CLAYMATION INTRODUCTION & ANIMATIONS
+
+Create a unique visual identity using premium 3D claymation-style animations.
+
+The app should feel friendly, interactive and enjoyable without losing its professional corporate appearance.
+
+### App Intro Animation
+
+When the app is opened for the first time:
+
+1. Show a clean white background.
+2. A small 3D clay-style character walks into the screen.
+3. The character carries a miniature laptop.
+4. The SHT logo appears with a smooth clay-style reveal.
+5. The character interacts with floating blue 3D shapes.
+6. Display the title:
+
+   SHT WORKSPACE
+
+   ONE WORKSPACE. EVERY TASK. ONE TEAM.
+
+7. Transition smoothly to the login screen.
+
+Keep the intro short and lightweight.
+
+### Claymation Internal Interactions
+
+Use small claymation animations for:
+
+**Attendance**
+- Character walking towards a workplace clock when punching in.
+- Character celebrating when attendance is successfully recorded.
+- Character leaving the workplace when punching out.
+
+**Tasks**
+- Clay character receiving a task card.
+- Character working on a laptop.
+- Character completing a task and celebrating.
+
+**Leave**
+- Character holding a calendar when applying for leave.
+- Small celebratory animation when leave is approved.
+
+**Notifications**
+- Small clay-style notification bell animation.
+
+**Loading**
+- Small clay character typing on a laptop.
+- Floating blue geometric shapes.
+- Soft animated loading elements.
+
+**Empty States**
+- Character waiting for assigned tasks.
+- Character looking at an empty calendar.
+- Character holding a completed checklist.
+
+Animations should be lightweight, smooth and consistent.
+
+Avoid excessive animations that affect application performance or battery usage.
+
+Respect the original logo. Do not turn the logo itself into a clay object or modify its geometry.
+
+---
+
+# 19. SKELETON LOADING SYSTEM
+
+Implement skeleton loading screens throughout the Android app and admin dashboard.
+
+Do not show blank screens while loading data.
+
+Examples:
+
+**Home Dashboard**
+- Profile skeleton.
+- Attendance card skeleton.
+- Task summary skeleton.
+- Quick action skeleton.
+
+**Task Page**
+- Task card skeletons.
+- Progress bar skeletons.
+
+**Calendar**
+- Calendar grid skeleton.
+- Date information skeleton.
+
+**Admin Dashboard**
+- Analytics card skeletons.
+- Chart skeletons.
+- Employee table skeletons.
+
+Use smooth shimmer effects in light blue and grey.
+
+Once data loads, replace skeletons with actual content.
+
+Display proper error states if data cannot be loaded.
+
+---
+
+# 20. TERMS, CONDITIONS, PRIVACY POLICY & COOKIE CONSENT
+
+Implement a complete consent and policy management system.
+
+### First-Time User Consent
+
+Before accessing the workspace, show:
+
+- Terms and Conditions.
+- Privacy Policy.
+- Cookie Policy / Cookie Consent where applicable.
+
+Provide separate acceptance controls for:
+
+- Accept Terms and Conditions.
+- Acknowledge and accept Privacy Policy.
+- Accept optional cookies where applicable.
+
+Clearly distinguish necessary cookies from optional analytics or marketing cookies.
+
+Do not enable optional tracking cookies before consent.
+
+### Consent Management
+
+Store:
+
+- Employee ID or account identifier.
+- Policy version.
+- Acceptance status.
+- Date and time.
+- Consent category.
+
+Provide a section in Profile / Settings where staff can view current policies and manage optional consent.
+
+Allow users to withdraw optional cookie consent.
+
+For Android, use an appropriate privacy and data-consent experience instead of displaying irrelevant browser-cookie pop-ups.
+
+Create policy documents that explain what employee data is collected, why it is collected, how it is used, who can access it and how long it is retained.
+
+Do not use preselected consent checkboxes.
+
+---
+
+# 21. TECHNICAL ARCHITECTURE
+
+Build the platform using a scalable and maintainable architecture.
+
+### Recommended Technology Stack
+
+**Android Application:**
+- Flutter.
+- Dart.
+- Material Design 3.
+- Firebase Cloud Messaging for push notifications.
+
+**Web Admin Dashboard:**
+- React.js or Next.js.
+- TypeScript.
+- Tailwind CSS.
+- Responsive enterprise dashboard components.
+- Recharts for analytics.
+
+**Backend:**
+- Node.js.
+- Express.js.
+- REST API architecture.
+
+**Database:**
+- PostgreSQL.
+- Supabase PostgreSQL or managed PostgreSQL infrastructure.
+
+**Authentication:**
+- Secure OTP-based mobile verification.
+- Role-based access control.
+- Server-side session validation.
+- Secure token management.
+
+**Storage:**
+- Supabase Storage or compatible secure object storage for profile images, task attachments and reports.
+
+### Backend Requirements
+
+Create structured database tables for:
+
+- Employees.
+- Roles.
+- Permissions.
+- Teams.
+- Team Members.
+- Attendance.
+- Attendance Sessions.
+- Tasks.
+- Task Assignments.
+- Subtasks.
+- Task Updates.
+- Daily Reports.
+- Leave Requests.
+- Permission Requests.
+- Holidays.
+- Notifications.
+- Announcements.
+- Consent Records.
+- Audit Logs.
+- Organisation Settings.
+
+Use proper primary keys, foreign keys, indexes and relationships.
+
+### Real-Time Synchronisation
+
+When an administrator assigns a task, the staff member should receive it in the Android application.
+
+When a staff member submits a task update, the team leader should see the update.
+
+When leave is approved, the employee calendar and team calendar should update.
+
+When a holiday is created, it should appear in the applicable staff calendars.
+
+Use real-time subscriptions or reliable event-driven synchronisation where appropriate.
+
+---
+
+# 22. SECURITY & DATA PROTECTION
+
+Implement strong security from the beginning.
+
+- Role-based access control.
+- Secure authentication.
+- API-level permission validation.
+- Database-level access restrictions.
+- Protection against SQL injection.
+- Input validation.
+- Secure file uploads.
+- Rate limiting.
+- Audit logging.
+- Session expiry.
+- Secure environment variables.
+- HTTPS.
+- Encrypted data transmission.
+- Backup and recovery mechanisms.
+
+Important rules:
+
+1. Employees must not modify their attendance directly.
+2. Staff cannot approve their own leave.
+3. Team leaders cannot access teams outside their assigned permissions.
+4. Admin actions must be logged.
+5. Employee private information must not be exposed to other employees.
+6. Attendance timestamps must be generated and validated on the server.
+7. Never rely only on frontend validation for security.
+
+Use Asia/Kolkata as the default organisation timezone, with server-side UTC timestamps and correct local-time display.
+
+---
+
+# 23. PERFORMANCE & DEPLOYMENT
+
+The system must be designed for real organisational usage.
+
+Requirements:
+
+- Fast application startup.
+- Optimised API calls.
+- Pagination for employee and task lists.
+- Efficient database queries.
+- Image compression.
+- Lightweight animations.
+- Offline-friendly read-only access to previously loaded information where appropriate.
+- Safe retry and sync mechanisms.
+- Error handling.
+- Crash reporting.
+- Secure production configuration.
+
+Provide:
+
+- Android APK for testing.
+- Android AAB for Play Store distribution.
+- Web admin deployment.
+- Backend deployment.
+- Database migration scripts.
+- Environment configuration template.
+- API documentation.
+- Admin setup instructions.
+
+---
+
+# 24. DEVELOPMENT PHASES
+
+Develop the project incrementally.
+
+### Phase 1 — Foundation
+- Branding.
+- Database schema.
+- Authentication.
+- Employee registration.
+- Role-based access.
+- Android login.
+- Admin login.
+
+### Phase 2 — Organisation Management
+- Employee management.
+- Roles and permissions.
+- Team creation.
+- Team leader assignment.
+- Work-hour configuration.
+
+### Phase 3 — Attendance
+- Punch-in.
+- Punch-out.
+- Attendance tracking.
+- Attendance dashboard.
+- Attendance calendar.
+
+### Phase 4 — Task Management
+- Task creation.
+- Task assignment.
+- Team task distribution.
+- Task progress.
+- Daily updates.
+- Task review.
+
+### Phase 5 — Leave & Holidays
+- Leave applications.
+- Permission applications.
+- Approval workflows.
+- Holiday management.
+- Interactive calendar.
+
+### Phase 6 — Reports & Notifications
+- Notifications.
+- Admin announcements.
+- Analytics.
+- Reports.
+- Export functionality.
+
+### Phase 7 — UI Polish & Deployment
+- Claymation intro.
+- Internal animations.
+- Skeleton loading.
+- Performance optimisation.
+- Security testing.
+- Android and web deployment.
+
+Each phase must be fully tested before proceeding to the next phase.
+
+---
+
+# 25. FINAL EXPECTATION
+
+The final product must be a complete employee management and organisational workspace for Sakith Harvan Technologies.
+
+It should make daily organisational operations easier by bringing employee management, attendance, task allocation, progress tracking, leave management, team coordination and reporting into one connected platform.
+
+The Android application must be extremely simple and intuitive for employees.
+
+The web admin dashboard must provide powerful management capabilities without becoming complicated.
+
+The application must look premium, feel interactive, operate smoothly and maintain strict security.
+
+Do not create fake dashboards with hardcoded statistics.
+
+Do not leave buttons non-functional.
+
+Do not use dummy data in production.
+
+Do not skip backend implementation.
+
+Do not compromise the original company branding.
+
+Build a complete, scalable and production-ready platform.
+
+**PRODUCT NAME: SHT WORKSPACE**
+
+**SAKITH HARVAN TECHNOLOGIES**
+
+**ONE WORKSPACE. EVERY TASK. ONE TEAM.**
+
+INNOVATE | INTEGRATE | ELEVATE.
