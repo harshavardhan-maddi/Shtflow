@@ -1,14 +1,13 @@
+import 'dotenv/config';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import dotenv from 'dotenv';
 import authRoutes from './src/server/routes/auth.ts';
 import orgRoutes from './src/server/routes/org.ts';
 import operationsRoutes from './src/server/routes/operations.ts';
 import { realtimeHub } from './src/server/realtime.ts';
-
-dotenv.config();
+import { dbProvider } from './src/db/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -67,7 +66,7 @@ async function startServer() {
 
   // Health probe (no DB probe on startup)
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'sht-workspace', timezone: 'Asia/Kolkata' });
+    res.json({ ok: true, service: 'sht-workspace', timezone: 'Asia/Kolkata', database: dbProvider });
   });
 
   // Mount REST API routes
