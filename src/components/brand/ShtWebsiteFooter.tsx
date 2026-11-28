@@ -21,7 +21,7 @@ export function ShtWebsiteFooter({ variant = 'light', compact = false }: ShtWebs
           SHT Flow · Sakith Harvan Technologies
         </span>
         <a
-          href="https://sakith-harvan-technologies.vercel.app"
+          href="https://sakithharvantechnologies.in"
           target="_blank"
           rel="noopener noreferrer"
           className={`inline-flex items-center gap-1.5 font-medium transition-colors whitespace-nowrap ${
@@ -30,7 +30,7 @@ export function ShtWebsiteFooter({ variant = 'light', compact = false }: ShtWebs
               : 'text-blue-700 hover:text-blue-900 hover:underline'
           }`}
         >
-          <span>sakith-harvan-technologies.vercel.app</span>
+          <span>sakithharvantechnologies.in</span>
           <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         </a>
       </div>
