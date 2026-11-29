@@ -6,6 +6,7 @@ export type RoleSlug = 'super_admin' | 'admin_hr' | 'team_leader' | 'staff';
 
 export type AttendanceStatus =
   | 'Present'
+  | 'Partial'
   | 'Late'
   | 'Half Day'
   | 'Absent'
@@ -79,25 +80,24 @@ export function calculateWorkedMinutes(
   return Math.max(0, diffMin - Math.max(0, breakMinutes));
 }
 
+/**
+ * Target-time attendance rule:
+ * - Worked time reached the employee's daily target -> 'Present' (full day, green)
+ * - Punched out before reaching the target           -> 'Partial' (dark blue)
+ * - Still punched in and target not yet reached      -> 'Partial' until the target is reached
+ */
 export function computeAttendanceStatus(params: {
-  punchInIstHHMM: string;
-  shiftStartHHMM: string;
-  gracePeriodMinutes: number;
   totalWorkedMinutes: number;
-  halfDayThresholdHours: number;
-  hasPunchedOut: boolean;
+  targetWorkMinutes: number;
 }): AttendanceStatus {
-  const punchMin = parseTimeToMinutes(params.punchInIstHHMM);
-  const shiftStartMin = parseTimeToMinutes(params.shiftStartHHMM);
-  const isLate = punchMin > shiftStartMin + params.gracePeriodMinutes;
+  const target = Math.max(1, params.targetWorkMinutes);
+  return params.totalWorkedMinutes >= target ? 'Present' : 'Partial';
+}
 
-  if (params.hasPunchedOut) {
-    const halfDayThresholdMin = params.halfDayThresholdHours * 60;
-    if (params.totalWorkedMinutes < halfDayThresholdMin) {
-      return 'Half Day';
-    }
-  }
-  return isLate ? 'Late' : 'Present';
+/** Daily target work time in minutes for an employee (falls back to 8h). */
+export function getTargetWorkMinutes(emp: { dailyWorkingHours?: number | null }): number {
+  const hours = Number(emp.dailyWorkingHours);
+  return (Number.isFinite(hours) && hours > 0 ? hours : 8) * 60;
 }
 
 export const SHUTDOWN_LOGIN_MESSAGE = 'Your role has been completed in the organization.';
@@ -236,7 +236,7 @@ export function computeNotPunchedInCandidates(params: {
     if (
       rec &&
       (Boolean(rec.firstPunchInAt) ||
-        ['Present', 'Late', 'Half Day', 'On Leave', 'Holiday', 'Weekly Off'].includes(rec.status))
+        ['Present', 'Partial', 'Late', 'Half Day', 'On Leave', 'Holiday', 'Weekly Off'].includes(rec.status))
     ) {
       continue;
     }

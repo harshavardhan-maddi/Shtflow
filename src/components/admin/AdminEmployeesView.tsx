@@ -862,33 +862,14 @@ export function AdminEmployeesView({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Shift Start / End (IST)</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="time"
-                  aria-label="Shift start time"
-                  value={retrieveForm.shiftStartTime}
-                  onChange={(e) => setRetrieveForm({ ...retrieveForm, shiftStartTime: e.target.value })}
-                  className="flex-1 h-10 px-2.5 rounded-lg border border-slate-300 text-sm font-mono"
-                />
-                <input
-                  type="time"
-                  aria-label="Shift end time"
-                  value={retrieveForm.shiftEndTime}
-                  onChange={(e) => setRetrieveForm({ ...retrieveForm, shiftEndTime: e.target.value })}
-                  className="flex-1 h-10 px-2.5 rounded-lg border border-slate-300 text-sm font-mono"
-                />
-              </div>
-            </div>
-            <div>
               <label htmlFor="retrieve-hours" className="block text-xs font-medium text-slate-700 mb-1">
-                Daily Working Hours
+                Target Work Time (hours/day)
               </label>
               <input
                 id="retrieve-hours"
                 type="number"
-                min={4}
-                max={14}
+                min={1}
+                max={16}
                 value={retrieveForm.dailyWorkingHours}
                 onChange={(e) => setRetrieveForm({ ...retrieveForm, dailyWorkingHours: Number(e.target.value) })}
                 className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm font-mono"
@@ -1034,29 +1015,17 @@ export function AdminEmployeesView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Shift Start / End (IST)</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="time"
-                  value={form.shiftStartTime}
-                  onChange={(e) => setForm({ ...form, shiftStartTime: e.target.value })}
-                  className="flex-1 h-10 px-2.5 rounded-lg border border-slate-300 text-sm font-mono"
-                />
-                <input
-                  type="time"
-                  value={form.shiftEndTime}
-                  onChange={(e) => setForm({ ...form, shiftEndTime: e.target.value })}
-                  className="flex-1 h-10 px-2.5 rounded-lg border border-slate-300 text-sm font-mono"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Daily Hours / Break (min)</label>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Target Work Time (hours/day) / Break (min)
+              </label>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
-                  min={4}
-                  max={14}
+                  min={1}
+                  max={16}
+                  required
+                  aria-label="Target work time in hours per day"
+                  title="Full day (green) once worked time reaches this target; punching out earlier marks Partial"
                   value={form.dailyWorkingHours}
                   onChange={(e) => setForm({ ...form, dailyWorkingHours: Number(e.target.value) })}
                   className="flex-1 h-10 px-3 rounded-lg border border-slate-300 text-sm font-mono"
@@ -1147,7 +1116,7 @@ export function AdminEmployeesView({
                   <th className="py-3 px-4">ID & Contact</th>
                   <th className="py-3 px-4">Department & Team</th>
                   <th className="py-3 px-4">Role</th>
-                  <th className="py-3 px-4">Shift (IST)</th>
+                  <th className="py-3 px-4">Target Work Time</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -1195,7 +1164,7 @@ export function AdminEmployeesView({
                         {formatRoleLabel(emp.roleSlug)}
                       </td>
                       <td className="py-3 px-4 text-xs font-mono text-slate-600 tabular-nums">
-                        {emp.shiftStartTime} – {emp.shiftEndTime}
+                        {emp.dailyWorkingHours}h / day
                       </td>
                       <td className="py-3 px-4 text-xs font-semibold">
                         <span

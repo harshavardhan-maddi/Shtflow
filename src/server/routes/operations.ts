@@ -26,6 +26,7 @@ import {
   generateCsvContent,
   getIstDateString,
   getIstTimeHHMM,
+  getTargetWorkMinutes,
   isWorkforceCandidate,
   sanitizeLeaveForViewer,
   validateTaskTransition,
@@ -36,6 +37,25 @@ import { getLedTeamIds, pushNotification, stripSensitiveEmployee, writeAuditLog 
 import { realtimeHub } from '../realtime.ts';
 
 const router = Router();
+
+/**
+ * Status to display for an attendance record. While an employee is still punched in today,
+ * the status turns 'Present' (green) as soon as the elapsed time reaches their target work time;
+ * until then it shows 'Partial'. Completed days keep the status stored at punch-out.
+ */
+function resolveLiveAttendanceStatus(
+  rec: { status: string; workDate: string; firstPunchInAt: Date | null; lastPunchOutAt: Date | null },
+  emp: { dailyWorkingHours?: number | null } | undefined,
+  today: string,
+): string {
+  if (rec.workDate !== today || rec.lastPunchOutAt || !rec.firstPunchInAt) return rec.status;
+  if (!['Present', 'Partial', 'Late', 'Half Day', 'Incomplete Punch'].includes(rec.status)) return rec.status;
+  const elapsed = Math.max(0, Math.floor((Date.now() - new Date(rec.firstPunchInAt).getTime()) / 60000));
+  return computeAttendanceStatus({
+    totalWorkedMinutes: elapsed,
+    targetWorkMinutes: getTargetWorkMinutes(emp ?? {}),
+  });
+}
 
 // ==================== OVERVIEW DASHBOARD ANALYTICS ====================
 
@@ -87,7 +107,7 @@ router.get('/dashboard/overview', requireAuth, async (req: AuthRequest, res) => 
       const addedDate = emp.createdAt ? getIstDateString(new Date(emp.createdAt)) : emp.dateOfJoining;
       const rec = todayAttByEmp.get(emp.id);
       if (rec) {
-        if (rec.status === 'Present' || rec.status === 'Half Day') presentToday++;
+        if (rec.status === 'Present' || rec.status === 'Partial' || rec.status === 'Half Day') presentToday++;
         else if (rec.status === 'Late') {
           presentToday++;
           lateToday++;
@@ -133,7 +153,7 @@ router.get('/dashboard/overview', requireAuth, async (req: AuthRequest, res) => 
       d.setDate(d.getDate() - i);
       const dateStr = getIstDateString(d);
       const dayRecords = candidateAttendance.filter((a) => a.workDate === dateStr);
-      const presentCount = dayRecords.filter((a) => ['Present', 'Half Day'].includes(a.status)).length;
+      const presentCount = dayRecords.filter((a) => ['Present', 'Partial', 'Half Day'].includes(a.status)).length;
       const lateCount = dayRecords.filter((a) => a.status === 'Late').length;
       const leaveCount = dayRecords.filter((a) => a.status === 'On Leave').length;
       const absentCount = dayRecords.filter((a) => a.status === 'Absent').length;
@@ -281,7 +301,8 @@ router.get('/attendance/today', requireAuth, async (req: AuthRequest, res) => {
       shiftEndTime: emp.shiftEndTime,
       dailyWorkingHours: emp.dailyWorkingHours,
       breakDurationMinutes: emp.breakDurationMinutes,
-      attendance: record ?? null,
+      attendance: record ? { ...record, status: resolveLiveAttendanceStatus(record, emp, today) } : null,
+      targetWorkMinutes: getTargetWorkMinutes(emp),
       activeSession: activeSession ?? null,
       sessionsToday,
       state: activeSession
@@ -302,7 +323,6 @@ router.post('/attendance/punch-in', requireAuth, async (req: AuthRequest, res) =
     const source = req.body?.source === 'Web' ? 'Web' : 'Mobile';
     const serverNow = new Date();
     const today = getIstDateString(serverNow);
-    const punchInHHMM = getIstTimeHHMM(serverNow);
 
     // Rule: Only one active attendance session per employee for today; auto-close stale prior-day sessions
     const openSessions = await db
@@ -322,7 +342,6 @@ router.post('/attendance/punch-in', requireAuth, async (req: AuthRequest, res) =
         .where(eq(attendanceSessions.id, open.id));
     }
 
-    const [settings] = await db.select().from(organisationSettings).limit(1);
 
     // Check if today's attendance was already completed
     const [existingDay] = await db
@@ -337,13 +356,10 @@ router.post('/attendance/punch-in', requireAuth, async (req: AuthRequest, res) =
       });
     }
 
+    // Target not reached yet at punch-in: 'Partial' until the target work time is reached
     const initialStatus = computeAttendanceStatus({
-      punchInIstHHMM: punchInHHMM,
-      shiftStartHHMM: emp.shiftStartTime || settings?.defaultShiftStart || '09:30',
-      gracePeriodMinutes: settings?.gracePeriodMinutes ?? 15,
       totalWorkedMinutes: 0,
-      halfDayThresholdHours: settings?.halfDayThresholdHours ?? 4,
-      hasPunchedOut: false,
+      targetWorkMinutes: getTargetWorkMinutes(emp),
     });
 
     let attRecord = existingDay;
@@ -426,7 +442,6 @@ router.post('/attendance/punch-out', requireAuth, async (req: AuthRequest, res) 
 
     const serverNow = new Date();
     const workedMinutes = calculateWorkedMinutes(activeSession.punchInAt, serverNow, breakMinutes);
-    const [settings] = await db.select().from(organisationSettings).limit(1);
 
     const [attRecord] = await db
       .select()
@@ -434,14 +449,10 @@ router.post('/attendance/punch-out', requireAuth, async (req: AuthRequest, res) 
       .where(eq(attendance.id, activeSession.attendanceId))
       .limit(1);
 
-    const punchInHHMM = getIstTimeHHMM(attRecord?.firstPunchInAt ?? activeSession.punchInAt);
+    // Reached target work time -> Present (full day); punched out earlier -> Partial
     const finalStatus = computeAttendanceStatus({
-      punchInIstHHMM: punchInHHMM,
-      shiftStartHHMM: emp.shiftStartTime || settings?.defaultShiftStart || '09:30',
-      gracePeriodMinutes: settings?.gracePeriodMinutes ?? 15,
       totalWorkedMinutes: workedMinutes,
-      halfDayThresholdHours: settings?.halfDayThresholdHours ?? 4,
-      hasPunchedOut: true,
+      targetWorkMinutes: getTargetWorkMinutes(emp),
     });
 
     const [closedSession] = await db
@@ -574,6 +585,7 @@ router.get('/attendance', requireAuth, async (req: AuthRequest, res) => {
       const active = todayActiveByEmp.get(r.employeeId);
       return {
         ...r,
+        status: resolveLiveAttendanceStatus(r, e, today),
         employeeName: e?.fullName ?? 'Unknown',
         employeeCode: e?.employeeId ?? '',
         department: e?.department ?? '',
@@ -701,13 +713,22 @@ router.patch(
         const startTs = new Date(`${existing.workDate}T${existing.requestedPunchIn}:00+05:30`);
         const endTs = new Date(`${existing.workDate}T${existing.requestedPunchOut}:00+05:30`);
         const worked = calculateWorkedMinutes(startTs, endTs, 60);
+        const [correctionEmp] = await db
+          .select()
+          .from(employees)
+          .where(eq(employees.id, existing.employeeId))
+          .limit(1);
+        const correctedStatus = computeAttendanceStatus({
+          totalWorkedMinutes: worked,
+          targetWorkMinutes: getTargetWorkMinutes(correctionEmp ?? {}),
+        });
 
         await db
           .insert(attendance)
           .values({
             employeeId: existing.employeeId,
             workDate: existing.workDate,
-            status: worked < 240 ? 'Half Day' : 'Present',
+            status: correctedStatus,
             firstPunchInAt: startTs,
             lastPunchOutAt: endTs,
             totalWorkedMinutes: worked,
@@ -717,7 +738,7 @@ router.patch(
           .onConflictDoUpdate({
             target: [attendance.employeeId, attendance.workDate],
             set: {
-              status: worked < 240 ? 'Half Day' : 'Present',
+              status: correctedStatus,
               firstPunchInAt: startTs,
               lastPunchOutAt: endTs,
               totalWorkedMinutes: worked,
@@ -1618,10 +1639,11 @@ router.get('/calendar', requireAuth, async (req: AuthRequest, res) => {
       let primaryStatus = 'No Record';
       if (isBeforeAddedWithoutRecord) primaryStatus = 'No Record';
       else if (dayHolidays.length > 0) primaryStatus = 'Holiday';
-      else if (isWeeklyOff) primaryStatus = 'Weekly Off';
       else if (empLeave) primaryStatus = 'Approved Leave';
       else if (empPerm && !empAtt) primaryStatus = 'Permission';
-      else if (empAtt) primaryStatus = empAtt.status;
+      // Attendance recorded on a weekly-off day still shows as Present / Partial
+      else if (empAtt) primaryStatus = resolveLiveAttendanceStatus(empAtt, targetEmp, today);
+      else if (isWeeklyOff) primaryStatus = 'Weekly Off';
       else if (dateStr < today) primaryStatus = 'Absent';
       else primaryStatus = 'Future';
 
@@ -1668,7 +1690,7 @@ router.get('/calendar', requireAuth, async (req: AuthRequest, res) => {
               .map((a) => ({
                 employeeName: empMap.get(a.employeeId)?.fullName ?? 'Staff',
                 employeeCode: empMap.get(a.employeeId)?.employeeId ?? '',
-                status: a.status,
+                status: resolveLiveAttendanceStatus(a, empMap.get(a.employeeId), today),
                 totalWorkedMinutes: a.totalWorkedMinutes,
               }))
           : [];

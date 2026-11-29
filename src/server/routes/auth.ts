@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import {
   consentRecords,
@@ -380,6 +380,64 @@ router.post('/consent', requireAuth, async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('Save consent error:', error);
     return res.status(500).json({ error: 'Failed to save consent preferences.' });
+  }
+});
+
+// Change own password (requires the old password). Signs out the user's other sessions.
+router.post('/change-password', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const emp = req.employee!;
+    const currentPassword = String(req.body?.currentPassword ?? '').trim();
+    const newPassword = String(req.body?.newPassword ?? '').trim();
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Enter your old password and a new password.' });
+    }
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return res.status(400).json({ error: 'New password must be between 6 and 128 characters.' });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: 'New password must be different from the old password.' });
+    }
+
+    if (!checkRateLimit(`change-password:${emp.id}`, 5, 15 * 60 * 1000)) {
+      return res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
+    }
+
+    if (!verifyPasswordCredential(currentPassword, emp)) {
+      return res.status(401).json({ error: 'Old password is incorrect.' });
+    }
+
+    const { hash, salt } = hashSecret(newPassword);
+    await db
+      .update(employees)
+      .set({ mobileHash: hash, mobileSalt: salt, updatedAt: new Date() })
+      .where(eq(employees.id, emp.id));
+
+    // Sign out every other device; keep the current session alive
+    const currentTokenHash = req.rawSessionToken ? hashSessionToken(req.rawSessionToken) : null;
+    await db
+      .update(userSessions)
+      .set({ revokedAt: new Date() })
+      .where(
+        currentTokenHash
+          ? and(eq(userSessions.employeeId, emp.id), isNull(userSessions.revokedAt), ne(userSessions.tokenHash, currentTokenHash))
+          : and(eq(userSessions.employeeId, emp.id), isNull(userSessions.revokedAt)),
+      );
+
+    await writeAuditLog({
+      actorEmployeeId: emp.id,
+      actorName: emp.fullName,
+      actorRole: emp.roleSlug,
+      action: 'PASSWORD_CHANGED',
+      entityType: 'employee',
+      entityId: emp.employeeId,
+    });
+
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error('Change password error:', error);
+    return res.status(500).json({ error: 'Failed to change password. Please try again.' });
   }
 });
 

@@ -4,21 +4,24 @@ import { CalendarGridSkeleton } from '../ui/Skeleton';
 
 // Exact 9-color calendar legend specified in Section 13
 export const CALENDAR_COLOR_LEGEND = [
-  { label: 'Present', swatch: 'bg-emerald-600', cell: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+  { label: 'Present (target reached)', swatch: 'bg-emerald-500', cell: 'bg-emerald-500 border-emerald-600 text-white' },
+  { label: 'Partial (left before target)', swatch: 'bg-blue-900', cell: 'bg-blue-900 border-blue-950 text-white' },
   { label: 'Absent', swatch: 'bg-red-600', cell: 'bg-red-50 border-red-200 text-red-900' },
   { label: 'Late Arrival', swatch: 'bg-orange-500', cell: 'bg-orange-50 border-orange-200 text-orange-900' },
   { label: 'Approved Leave', swatch: 'bg-blue-600', cell: 'bg-blue-50 border-blue-200 text-blue-900' },
   { label: 'Permission', swatch: 'bg-violet-600', cell: 'bg-violet-50 border-violet-200 text-violet-900' },
   { label: 'Half Day', swatch: 'bg-amber-500', cell: 'bg-amber-50 border-amber-200 text-amber-900' },
   { label: 'Weekly Off', swatch: 'bg-slate-400', cell: 'bg-slate-100 border-slate-200 text-slate-600' },
-  { label: 'Organisation Holiday', swatch: 'bg-[#0B1B3B]', cell: 'bg-[#0B1B3B] border-[#0B1B3B] text-white' },
+  { label: 'Holiday / Festival', swatch: 'bg-pink-500', cell: 'bg-pink-50 border-pink-300 text-pink-900' },
   { label: 'Future / No Record', swatch: 'bg-slate-200', cell: 'bg-white border-slate-200 text-slate-500' },
 ];
 
 export function getCalendarDayStyle(status: string): string {
   switch (status) {
     case 'Present':
-      return 'bg-emerald-50 border-emerald-300 text-emerald-900';
+      return 'bg-emerald-500 border-emerald-600 text-white';
+    case 'Partial':
+      return 'bg-blue-900 border-blue-950 text-white';
     case 'Absent':
       return 'bg-red-50 border-red-300 text-red-900';
     case 'Late':
@@ -33,7 +36,7 @@ export function getCalendarDayStyle(status: string): string {
     case 'Weekly Off':
       return 'bg-slate-100 border-slate-200 text-slate-600';
     case 'Holiday':
-      return 'bg-[#0B1B3B] border-[#0B1B3B] text-white';
+      return 'bg-pink-50 border-pink-300 text-pink-900';
     default:
       return 'bg-white border-slate-200 text-slate-500';
   }
@@ -116,11 +119,15 @@ export function CalendarView({
                   ? d.holidays[0].name
                   : d.primaryStatus === 'Future' || d.primaryStatus === 'No Record'
                     ? ''
-                    : d.primaryStatus;
+                    : d.primaryStatus === 'Present'
+                      ? 'Present · Full Day'
+                      : d.primaryStatus;
               const dotClass =
                 d.primaryStatus === 'Present'
-                  ? 'bg-emerald-600'
-                  : d.primaryStatus === 'Absent'
+                  ? 'bg-white'
+                  : d.primaryStatus === 'Partial'
+                    ? 'bg-blue-200'
+                    : d.primaryStatus === 'Absent'
                     ? 'bg-red-600'
                     : d.primaryStatus === 'Late'
                       ? 'bg-orange-500'
@@ -133,7 +140,7 @@ export function CalendarView({
                             : d.primaryStatus === 'Weekly Off'
                               ? 'bg-slate-400'
                               : d.primaryStatus === 'Holiday'
-                                ? 'bg-blue-300'
+                                ? 'bg-pink-500'
                                 : '';
               return (
                 <button

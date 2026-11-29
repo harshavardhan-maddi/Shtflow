@@ -50,6 +50,8 @@ interface ClayAssetSpec {
   defaultAnimation: ClayAnimationPreset;
 }
 
+const CLAY_SCALE = 1.3;
+
 const CLAY_ASSETS: Record<ClaySceneMode, ClayAssetSpec> = {
   intro: {
     src: '/src/assets/images/clay_intro_laptop_typing_1795661940751.jpg',
@@ -215,12 +217,16 @@ const CLAY_ASSETS: Record<ClaySceneMode, ClayAssetSpec> = {
  */
 export function ClaymationScene({
   mode,
-  size = 148,
+  size: requestedSize = 148,
   surface = 'light',
   animate,
   caption,
 }: ClaymationSceneProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  // Every claymation figure renders ~30% larger than the size requested by its screen,
+  // capped to the viewport width so large scenes still fit on small phones.
+  const size = Math.round(requestedSize * CLAY_SCALE);
+  const boxStyle = { width: size, height: size, maxWidth: '85vw', maxHeight: '85vw' };
   const asset = CLAY_ASSETS[mode];
   const isDarkSurface = surface === 'dark' || asset.darkNative;
   const resolvedAnimate = animate ?? asset.defaultAnimation;
@@ -258,7 +264,7 @@ export function ClaymationScene({
       {!imgFailed ? (
         asset.altFrameSrc ? (
           <div
-            style={{ width: size, height: size }}
+            style={boxStyle}
             className={`relative pointer-events-none ${animClass} ${blendClass}`}
           >
             <img
@@ -288,13 +294,13 @@ export function ClaymationScene({
             height={size}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            style={{ width: size, height: size }}
+            style={boxStyle}
             className={`object-contain pointer-events-none ${animClass} ${blendClass}`}
           />
         )
       ) : (
         <div
-          style={{ width: size, height: size }}
+          style={boxStyle}
           className="flex items-center justify-center text-xs font-medium text-slate-400"
           role="img"
           aria-label={asset.alt}

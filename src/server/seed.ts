@@ -8,7 +8,7 @@ import {
   roles,
 } from '../db/schema.ts';
 import { getIstDateString } from '../utils/workforce.ts';
-import { hashSecret, verifySecret } from './crypto.ts';
+import { hashSecret } from './crypto.ts';
 
 let seedPromise: Promise<void> | null = null;
 let seededChecked = false;
@@ -145,10 +145,10 @@ export async function ensureSeeded(): Promise<void> {
         .limit(1);
 
       if (existingAdmin) {
-        const credsMatch = envPassword
-          ? verifySecret(envPassword, existingAdmin.mobileHash, existingAdmin.mobileSalt)
-          : existingAdmin.mobileHash === DEFAULT_MAIN_ADMIN_HASH &&
-            existingAdmin.mobileSalt === DEFAULT_MAIN_ADMIN_SALT;
+        // Only (re)write credentials when they are missing. Resetting them on every cold start
+        // would undo a password the admin changed from their profile. MAIN_ADMIN_PASSWORD keeps
+        // working as a recovery password through the login check in routes/auth.ts.
+        const credsMatch = Boolean(existingAdmin.mobileHash && existingAdmin.mobileSalt);
 
         const needsRepair =
           existingAdmin.roleSlug !== 'super_admin' ||
@@ -164,9 +164,9 @@ export async function ensureSeeded(): Promise<void> {
               roleId: superAdminRoleId,
               roleSlug: 'super_admin',
               status: 'Active',
-              mobileHash: targetCreds.hash,
-              mobileSalt: targetCreds.salt,
-              mobileMasked: 'Protected',
+              ...(credsMatch
+                ? {}
+                : { mobileHash: targetCreds.hash, mobileSalt: targetCreds.salt, mobileMasked: 'Protected' }),
               consentAccepted: true,
               consentVersion: existingAdmin.consentVersion || '2026.1',
               consentAcceptedAt: existingAdmin.consentAcceptedAt ?? new Date(),

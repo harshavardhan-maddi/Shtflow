@@ -9,7 +9,9 @@ import {
   Clock,
   FileText,
   Home,
+  KeyRound,
   LogOut,
+  PartyPopper,
   Plus,
   Send,
   ShieldCheck,
@@ -37,6 +39,7 @@ import { ClayModuleTransition } from '../clay/ClayModuleTransition';
 import { BottomSheet } from '../ui/BottomSheet';
 import { MobileHomeSkeleton } from '../ui/Skeleton';
 import { CalendarView } from '../shared/CalendarView';
+import { ChangePasswordForm } from '../auth/ChangePasswordForm';
 
 interface MobileStaffAppProps {
   session: SessionContextPayload;
@@ -101,6 +104,7 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
     | 'notifications'
     | 'holidays'
     | 'privacy-consent'
+    | 'change-password'
   >(null);
 
   const [activeTask, setActiveTask] = useState<TaskItem | null>(null);
@@ -463,6 +467,11 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
       ? tasks
       : tasks.filter((t) => t.status === taskFilter);
 
+  const todayIst = getIstDateString();
+  const festivalToday = holidays.find(
+    (h) => h.holidayDate === todayIst && h.category === 'Festival Holidays',
+  );
+
   const targetWorkMins = (todayAtt?.dailyWorkingHours ?? 8) * 60;
   const currentWorkedMins =
     todayAtt?.state === 'PUNCHED_IN'
@@ -520,6 +529,24 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
             <button type="button" onClick={loadWorkspace} className="font-semibold underline">
               Retry
             </button>
+          </div>
+        )}
+
+        {festivalToday && (
+          <div
+            role="status"
+            className="bg-gradient-to-r from-pink-50 via-amber-50 to-orange-50 border border-pink-200 rounded-2xl p-4 flex items-center gap-3"
+          >
+            <ClaymationScene mode="celebrate" size={64} />
+            <div className="min-w-0">
+              <p className="font-display text-base font-bold text-pink-900 inline-flex items-center gap-1.5">
+                <PartyPopper className="w-4 h-4 shrink-0" />
+                Happy {festivalToday.name}, {session.employee.fullName.split(' ')[0]}!
+              </p>
+              <p className="text-xs text-pink-800/80 mt-0.5">
+                Wishing you and your family joy and prosperity. Enjoy the holiday!
+              </p>
+            </div>
           </div>
         )}
 
@@ -904,7 +931,7 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
                         Shift Attendance Ledger
                       </h2>
                       <p className="text-xs text-slate-500 font-mono">
-                        Shift: {session.employee.shiftStartTime} – {session.employee.shiftEndTime} IST · Break:{' '}
+                        Target work time: {session.employee.dailyWorkingHours}h/day · Break:{' '}
                         {session.employee.breakDurationMinutes}m
                       </p>
                     </div>
@@ -1026,13 +1053,21 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
                       <span className="font-mono font-semibold text-slate-900">{session.employee.mobileMasked}</span>
                     </div>
                     <div className="py-2.5 flex justify-between">
-                      <span className="text-slate-500">Shift Schedule (IST)</span>
+                      <span className="text-slate-500">Target Work Time</span>
                       <span className="font-mono font-semibold text-slate-900">
-                        {session.employee.shiftStartTime} – {session.employee.shiftEndTime}
+                        {session.employee.dailyWorkingHours}h per day
                       </span>
                     </div>
                   </div>
                   <div className="space-y-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setSheet('change-password')}
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 inline-flex items-center justify-center gap-2"
+                    >
+                      <KeyRound className="w-4 h-4 text-blue-700" />
+                      <span>Change Password</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setSheet('privacy-consent')}
@@ -1173,7 +1208,7 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
         open={sheet === 'punch-in'}
         onClose={() => setSheet(null)}
         title="Confirm Shift Punch In"
-        subtitle={`Server-authoritative IST timestamp · Shift ${session.employee.shiftStartTime}–${session.employee.shiftEndTime}`}
+        subtitle={`Server-authoritative IST timestamp · Target ${session.employee.dailyWorkingHours}h for a full day`}
         footer={
           <button
             type="button"
@@ -1724,6 +1759,15 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
       </BottomSheet>
 
       {/* 11. Privacy & Consent Management Bottom Sheet */}
+      <BottomSheet
+        open={sheet === 'change-password'}
+        onClose={() => setSheet(null)}
+        title="Change Password"
+        subtitle="Enter your old password, then choose a new one"
+      >
+        <ChangePasswordForm />
+      </BottomSheet>
+
       <BottomSheet
         open={sheet === 'privacy-consent'}
         onClose={() => setSheet(null)}

@@ -796,38 +796,67 @@ router.get('/holidays', requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
+// Declare one or more holidays: select dates + enter the reason. Festival holidays also greet staff on the day.
 router.post('/holidays', requireAuth, requireRoles('super_admin', 'admin_hr'), async (req: AuthRequest, res) => {
   try {
     const actor = req.employee!;
-    const name = String(req.body?.name ?? '').trim();
-    const holidayDate = String(req.body?.holidayDate ?? '').trim();
+    const name = String(req.body?.reason ?? req.body?.name ?? '').trim();
+    const rawDates: unknown[] = Array.isArray(req.body?.holidayDates)
+      ? req.body.holidayDates
+      : req.body?.holidayDate
+        ? [req.body.holidayDate]
+        : [];
+    const holidayDates = [...new Set(rawDates.map((d) => String(d).trim()))]
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+      .sort();
+    const isFestival = Boolean(req.body?.isFestival) || req.body?.category === 'Festival Holidays';
+    const category = isFestival ? 'Festival Holidays' : String(req.body?.category ?? 'Organisation Holidays');
     const description = String(req.body?.description ?? '').trim();
-    const category = String(req.body?.category ?? 'Organisation Holidays');
     const scope = req.body?.scope === 'Team' ? 'Team' : 'Organisation';
     const targetTeamId = scope === 'Team' && req.body?.targetTeamId ? Number(req.body.targetTeamId) : null;
 
-    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(holidayDate)) {
-      return res.status(400).json({ error: 'Holiday name and valid date (YYYY-MM-DD) are required.' });
+    if (!name) {
+      return res.status(400).json({ error: 'Please enter the reason for the holiday.' });
+    }
+    if (holidayDates.length === 0) {
+      return res.status(400).json({ error: 'Please select at least one date.' });
+    }
+    if (holidayDates.length > 62) {
+      return res.status(400).json({ error: 'Select at most 62 dates at a time.' });
     }
 
-    const [created] = await db
+    const created = await db
       .insert(holidays)
-      .values({ name, holidayDate, description, category, scope, targetTeamId, createdById: actor.id })
+      .values(
+        holidayDates.map((holidayDate) => ({
+          name,
+          holidayDate,
+          description,
+          category,
+          scope,
+          targetTeamId,
+          createdById: actor.id,
+        })),
+      )
       .returning();
 
-    // Notify applicable active staff
+    // Notify every applicable active employee (single bulk insert)
     const activeStaff = await db.select().from(employees).where(eq(employees.status, 'Active'));
     const targets =
       scope === 'Organisation' ? activeStaff : activeStaff.filter((e) => e.teamId === targetTeamId);
-    for (const emp of targets.slice(0, 50)) {
-      await pushNotification({
-        recipientEmployeeId: emp.id,
-        title: `Holiday Announced: ${name}`,
-        message: `${name} on ${holidayDate} (${category}) has been added to your workspace calendar.`,
-        category: 'holiday',
-        relatedEntityType: 'holiday',
-        relatedEntityId: created.id,
-      });
+    const dateList = holidayDates.join(', ');
+    if (targets.length > 0) {
+      await db.insert(notifications).values(
+        targets.map((emp) => ({
+          recipientEmployeeId: emp.id,
+          title: isFestival ? `Festival Holiday: ${name}` : `Holiday Declared: ${name}`,
+          message: `${name} holiday on ${dateList} has been added to your workspace calendar.`,
+          category: 'holiday',
+          relatedEntityType: 'holiday',
+          relatedEntityId: created[0]?.id ?? null,
+        })),
+      );
+      realtimeHub.broadcast('notification:created', { entityId: created[0]?.id });
     }
 
     await writeAuditLog({
@@ -836,12 +865,12 @@ router.post('/holidays', requireAuth, requireRoles('super_admin', 'admin_hr'), a
       actorRole: actor.roleSlug,
       action: 'HOLIDAY_CREATED',
       entityType: 'holiday',
-      entityId: created.id,
-      details: { name, holidayDate, scope },
+      entityId: created.map((h) => h.id).join(','),
+      details: { name, holidayDates, category, scope },
     });
 
-    realtimeHub.broadcast('holiday:updated', { entityId: created.id });
-    return res.status(201).json({ holiday: created });
+    realtimeHub.broadcast('holiday:updated', { entityId: created[0]?.id });
+    return res.status(201).json({ holidays: created, holiday: created[0] });
   } catch (error) {
     console.error('Create holiday error:', error);
     return res.status(500).json({ error: 'Failed to create holiday.' });

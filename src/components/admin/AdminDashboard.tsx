@@ -9,6 +9,7 @@ import {
   Clock,
   FileSpreadsheet,
   FileText,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -43,6 +44,8 @@ import { ShtBrandMark } from '../brand/ShtBrandMark';
 import { ShtWebsiteFooter } from '../brand/ShtWebsiteFooter';
 import { ClaymationScene, type ClaySceneMode } from '../clay/ClaymationScene';
 import { ClayModuleTransition } from '../clay/ClayModuleTransition';
+import { ChangePasswordForm } from '../auth/ChangePasswordForm';
+import { BottomSheet } from '../ui/BottomSheet';
 import { AdminOverviewView } from './AdminOverviewView';
 import { AdminEmployeesView } from './AdminEmployeesView';
 import { AdminRolesView, AdminTeamsView } from './AdminTeamsAndRolesView';
@@ -91,6 +94,7 @@ type NavId = (typeof NAV_ITEMS)[number]['id'];
 export function AdminDashboard({ session, onSwitchToMobile, onLogout }: AdminDashboardProps) {
   const [activeNav, setActiveNav] = useState<NavId>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -282,6 +286,15 @@ export function AdminDashboard({ session, onSwitchToMobile, onLogout }: AdminDas
             </div>
             <button
               type="button"
+              onClick={() => setShowChangePassword(true)}
+              aria-label="Change password"
+              title="Change password"
+              className="p-2 rounded-lg hover:bg-white/10 text-blue-200 hover:text-white shrink-0 ml-auto"
+            >
+              <KeyRound className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
               onClick={onLogout}
               aria-label="Sign out"
               title="Sign out"
@@ -461,6 +474,15 @@ export function AdminDashboard({ session, onSwitchToMobile, onLogout }: AdminDas
         </main>
         <ShtWebsiteFooter variant="light" />
       </div>
+
+      <BottomSheet
+        open={showChangePassword}
+        onClose={() => setShowChangePassword(false)}
+        title="Change Password"
+        subtitle="Enter your old password, then choose a new one"
+      >
+        <ChangePasswordForm />
+      </BottomSheet>
     </div>
   );
 }

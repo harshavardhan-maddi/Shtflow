@@ -2,10 +2,10 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from './lib/firebase';
-import { apiRequest, setAuthToken } from './lib/api';
+import { apiRequest, getAuthToken, setAuthToken } from './lib/api';
 import type { Employee, SessionContextPayload } from './types/workspace';
 import { resolveLoginChannel } from './utils/workforce';
 import { IntroSplash } from './components/auth/IntroSplash';
@@ -15,13 +15,36 @@ import { AdminDashboard } from './components/admin/AdminDashboard';
 import { MobileStaffApp } from './components/mobile/MobileStaffApp';
 import { ClayModuleTransition } from './components/clay/ClayModuleTransition';
 
+const CHANNEL_STORAGE_KEY = 'sht-flow-channel';
+
+function readStoredChannel(): 'web' | 'mobile' | undefined {
+  try {
+    const v = window.localStorage.getItem(CHANNEL_STORAGE_KEY);
+    return v === 'web' || v === 'mobile' ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function App() {
+  // A saved session token means a page refresh: restore the session instead of showing intro/login
+  const [restoring, setRestoring] = useState(() => Boolean(getAuthToken()));
   const [showIntro, setShowIntro] = useState(() => {
+    if (getAuthToken()) return false;
     const params = new URLSearchParams(window.location.search);
     return params.get('autostart') !== '1';
   });
   const [session, setSession] = useState<SessionContextPayload | null>(null);
-  const [channel, setChannel] = useState<'web' | 'mobile'>('web');
+  const [channel, setChannelState] = useState<'web' | 'mobile'>('web');
+
+  const setChannel = useCallback((next: 'web' | 'mobile') => {
+    setChannelState(next);
+    try {
+      window.localStorage.setItem(CHANNEL_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const loadSessionContext = useCallback(async (preferredChannel?: 'web' | 'mobile') => {
     const ctx = await apiRequest<SessionContextPayload>('/api/auth/me');
@@ -32,6 +55,17 @@ export default function App() {
     } else {
       setChannel(preferredChannel ?? defaultChannel);
     }
+  }, [setChannel]);
+
+  useEffect(() => {
+    if (!restoring) return;
+    loadSessionContext(readStoredChannel())
+      .catch(() => {
+        // Expired / revoked / invalid token: drop it and show the login screen
+        setAuthToken(null);
+      })
+      .finally(() => setRestoring(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleAuthenticated = async (params: {
@@ -55,6 +89,11 @@ export default function App() {
       // ignore
     }
     setAuthToken(null);
+    try {
+      window.localStorage.removeItem(CHANNEL_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
     setSession(null);
   };
 
@@ -71,6 +110,15 @@ export default function App() {
         : channel === 'web' && canAccessAdmin
           ? 'admin'
           : 'mobile';
+
+  if (restoring) {
+    return (
+      <div className="h-screen w-full bg-white flex items-center justify-center" role="status" aria-live="polite">
+        <div className="w-8 h-8 rounded-full border-2 border-slate-200 border-t-[#0B1B3B] animate-spin" />
+        <span className="sr-only">Restoring your session…</span>
+      </div>
+    );
+  }
 
   return (
     <>

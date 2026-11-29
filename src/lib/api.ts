@@ -1,9 +1,27 @@
-// Authenticated API client storing tokens strictly in JS memory (never localStorage/sessionStorage)
+// Authenticated API client. The session token is kept in memory and mirrored to localStorage
+// so a page refresh keeps the user signed in. The server still enforces the 12h session expiry
+// and revocation on logout.
 
-let inMemoryToken: string | null = null;
+const TOKEN_STORAGE_KEY = 'sht-flow-session-token';
+
+function readStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+let inMemoryToken: string | null = readStoredToken();
 
 export function setAuthToken(token: string | null) {
   inMemoryToken = token;
+  try {
+    if (token) window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    else window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Storage unavailable (private mode): fall back to memory-only session
+  }
 }
 
 export function getAuthToken(): string | null {

@@ -4,6 +4,7 @@ import {
   calculateWorkedMinutes,
   canActorApproveLeave,
   computeAttendanceStatus,
+  getTargetWorkMinutes,
   computeNotPunchedInCandidates,
   evaluateAbsenceRule,
   generateCsvContent,
@@ -16,42 +17,21 @@ import {
   validateTaskTransition,
 } from './workforce';
 
-test('computeAttendanceStatus detects Present, Late, and Half Day properly', () => {
-  assert.equal(
-    computeAttendanceStatus({
-      punchInIstHHMM: '09:40',
-      shiftStartHHMM: '09:30',
-      gracePeriodMinutes: 15,
-      totalWorkedMinutes: 480,
-      halfDayThresholdHours: 4,
-      hasPunchedOut: true,
-    }),
-    'Present',
-  );
+test('computeAttendanceStatus marks Present only once the target work time is reached', () => {
+  // Reached the 8h target -> full day Present
+  assert.equal(computeAttendanceStatus({ totalWorkedMinutes: 480, targetWorkMinutes: 480 }), 'Present');
+  assert.equal(computeAttendanceStatus({ totalWorkedMinutes: 530, targetWorkMinutes: 480 }), 'Present');
+  // Punched out before the target -> Partial
+  assert.equal(computeAttendanceStatus({ totalWorkedMinutes: 479, targetWorkMinutes: 480 }), 'Partial');
+  assert.equal(computeAttendanceStatus({ totalWorkedMinutes: 0, targetWorkMinutes: 480 }), 'Partial');
+  // Per-employee target (e.g. 6h)
+  assert.equal(computeAttendanceStatus({ totalWorkedMinutes: 360, targetWorkMinutes: 360 }), 'Present');
+});
 
-  assert.equal(
-    computeAttendanceStatus({
-      punchInIstHHMM: '09:50',
-      shiftStartHHMM: '09:30',
-      gracePeriodMinutes: 15,
-      totalWorkedMinutes: 480,
-      halfDayThresholdHours: 4,
-      hasPunchedOut: true,
-    }),
-    'Late',
-  );
-
-  assert.equal(
-    computeAttendanceStatus({
-      punchInIstHHMM: '09:30',
-      shiftStartHHMM: '09:30',
-      gracePeriodMinutes: 15,
-      totalWorkedMinutes: 180,
-      halfDayThresholdHours: 4,
-      hasPunchedOut: true,
-    }),
-    'Half Day',
-  );
+test('getTargetWorkMinutes uses daily working hours with an 8h fallback', () => {
+  assert.equal(getTargetWorkMinutes({ dailyWorkingHours: 6 }), 360);
+  assert.equal(getTargetWorkMinutes({ dailyWorkingHours: 0 }), 480);
+  assert.equal(getTargetWorkMinutes({}), 480);
 });
 
 test('evaluateAbsenceRule never marks employee absent before configured attendance deadline', () => {

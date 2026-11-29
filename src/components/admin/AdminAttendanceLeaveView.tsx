@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CalendarPlus, Check, Download, Trash2, X } from 'lucide-react';
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, Download, PartyPopper, Trash2, X } from 'lucide-react';
 import { apiRequest, downloadReportFile } from '../../lib/api';
-import { formatDurationMinutes, formatIstClock } from '../../utils/workforce';
+import { formatDurationMinutes, formatIstClock, getIstDateString } from '../../utils/workforce';
 import type {
   AttendanceCorrection,
   AttendanceRecord,
@@ -235,7 +235,9 @@ export function AdminAttendanceView({
                       className={
                         rec.status === 'Present'
                           ? 'text-emerald-700'
-                          : rec.status === 'Late'
+                          : rec.status === 'Partial'
+                            ? 'text-blue-900'
+                            : rec.status === 'Late'
                             ? 'text-orange-700'
                             : rec.status === 'Absent'
                               ? 'text-red-700'
@@ -487,41 +489,74 @@ export function AdminPermissionsView({
   );
 }
 
+const PICKER_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
 export function AdminHolidaysView({
   holidays,
-  teams,
   canManage,
   onRefresh,
 }: {
   holidays: HolidayItem[];
-  teams: TeamItem[];
+  teams?: TeamItem[];
   canManage: boolean;
   onRefresh: () => Promise<void>;
 }) {
-  const [name, setName] = useState('');
-  const [holidayDate, setHolidayDate] = useState('');
-  const [category, setCategory] = useState('Organisation Holidays');
-  const [scope, setScope] = useState<'Organisation' | 'Team'>('Organisation');
-  const [targetTeamId, setTargetTeamId] = useState('');
-  const [description, setDescription] = useState('');
+  const today = getIstDateString();
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [selectedDates, setSelectedDates] = useState<string[]>([]);
+  const [reason, setReason] = useState('');
+  const [isFestival, setIsFestival] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+
+  const holidayByDate = new Map(holidays.map((h) => [h.holidayDate, h]));
+  const [year, monthNum] = month.split('-').map(Number);
+  const daysInMonth = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
+  const leadingBlanks = new Date(Date.UTC(year, monthNum - 1, 1)).getUTCDay();
+  const monthLabel = new Date(Date.UTC(year, monthNum - 1, 1)).toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const toggleDate = (date: string) => {
+    setSelectedDates((prev) =>
+      prev.includes(date) ? prev.filter((d) => d !== date) : [...prev, date].sort(),
+    );
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiRequest('/api/holidays', {
-      method: 'POST',
-      body: JSON.stringify({
-        name,
-        holidayDate,
-        category,
-        scope,
-        targetTeamId: scope === 'Team' && targetTeamId ? Number(targetTeamId) : null,
-        description,
-      }),
-    });
-    setName('');
-    setHolidayDate('');
-    setDescription('');
-    await onRefresh();
+    if (selectedDates.length === 0) {
+      setFeedback({ tone: 'error', text: 'Select at least one date on the calendar.' });
+      return;
+    }
+    setSaving(true);
+    setFeedback(null);
+    try {
+      await apiRequest('/api/holidays', {
+        method: 'POST',
+        body: JSON.stringify({ holidayDates: selectedDates, reason, isFestival }),
+      });
+      setFeedback({
+        tone: 'ok',
+        text: `${reason} declared for ${selectedDates.length} day${selectedDates.length > 1 ? 's' : ''}.`,
+      });
+      setSelectedDates([]);
+      setReason('');
+      setIsFestival(false);
+      await onRefresh();
+    } catch (err: unknown) {
+      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Failed to declare holiday.' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id: number) => {
@@ -533,70 +568,148 @@ export function AdminHolidaysView({
     <div className="space-y-6">
       {canManage && (
         <form onSubmit={handleAdd} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <h3 className="font-display font-semibold text-base text-[#0B1B3B]">Add Official Holiday</h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Holiday Name"
-              className="h-10 px-3 rounded-lg border border-slate-300 text-sm"
-            />
-            <input
-              type="date"
-              required
-              value={holidayDate}
-              onChange={(e) => setHolidayDate(e.target.value)}
-              className="h-10 px-3 rounded-lg border border-slate-300 text-sm font-mono"
-            />
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="h-10 px-3 rounded-lg border border-slate-300 text-sm bg-white"
-            >
-              <option>National Holidays</option>
-              <option>State Holidays</option>
-              <option>Festival Holidays</option>
-              <option>Organisation Holidays</option>
-              <option>Special Holidays</option>
-            </select>
-            <select
-              value={scope}
-              onChange={(e) => setScope(e.target.value as 'Organisation' | 'Team')}
-              className="h-10 px-3 rounded-lg border border-slate-300 text-sm bg-white"
-            >
-              <option value="Organisation">Entire Organisation</option>
-              <option value="Team">Selected Team</option>
-            </select>
+          <div>
+            <h3 className="font-display font-semibold text-base text-[#0B1B3B]">Declare Holidays</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Tap the dates to select them, enter the reason, and save. Festival holidays greet every employee on
+              the day.
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {scope === 'Team' && (
-              <select
-                value={targetTeamId}
-                onChange={(e) => setTargetTeamId(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-slate-300 text-sm bg-white"
-              >
-                <option value="">Select Team</option>
-                {teams.map((t) => (
-                  <option key={t.id} value={String(t.id)}>{t.name}</option>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Date picker */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setMonth(shiftMonth(month, -1))}
+                  aria-label="Previous month"
+                  className="p-2 rounded-lg hover:bg-slate-100 text-slate-600"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <p className="text-sm font-semibold text-[#0B1B3B]">{monthLabel}</p>
+                <button
+                  type="button"
+                  onClick={() => setMonth(shiftMonth(month, 1))}
+                  aria-label="Next month"
+                  className="p-2 rounded-lg hover:bg-slate-100 text-slate-600"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-slate-500">
+                {PICKER_WEEKDAYS.map((w) => (
+                  <span key={w}>{w}</span>
                 ))}
-              </select>
-            )}
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Holiday notes..."
-              className="flex-1 min-w-[200px] h-10 px-3 rounded-lg border border-slate-300 text-sm"
-            />
-            <button
-              type="submit"
-              className="h-10 px-4 rounded-lg bg-[#0B1B3B] hover:bg-[#132B5C] text-white text-xs font-semibold inline-flex items-center gap-1.5"
-            >
-              <CalendarPlus className="w-4 h-4" />
-              <span>Add Holiday</span>
-            </button>
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {Array.from({ length: leadingBlanks }).map((_, i) => (
+                  <span key={`blank-${i}`} aria-hidden="true" />
+                ))}
+                {Array.from({ length: daysInMonth }, (_, i) => {
+                  const day = i + 1;
+                  const date = `${month}-${String(day).padStart(2, '0')}`;
+                  const isSelected = selectedDates.includes(date);
+                  const existing = holidayByDate.get(date);
+                  return (
+                    <button
+                      key={date}
+                      type="button"
+                      onClick={() => toggleDate(date)}
+                      aria-pressed={isSelected}
+                      title={existing ? `Already a holiday: ${existing.name}` : date}
+                      className={`h-9 rounded-lg text-xs font-semibold tabular-nums border transition-colors ${
+                        isSelected
+                          ? 'bg-[#0B1B3B] border-[#0B1B3B] text-white'
+                          : existing
+                            ? 'bg-pink-50 border-pink-300 text-pink-900'
+                            : date === today
+                              ? 'border-blue-400 text-blue-800 hover:bg-blue-50'
+                              : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500">
+                <span className="inline-block w-2.5 h-2.5 rounded-sm bg-pink-300 align-middle mr-1" />
+                Already declared
+              </p>
+            </div>
+
+            {/* Reason + festival */}
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="holiday-reason" className="block text-xs font-medium text-slate-700 mb-1">
+                  Reason for the holiday
+                </label>
+                <input
+                  id="holiday-reason"
+                  type="text"
+                  required
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder={isFestival ? 'Festival name, e.g. Diwali' : 'e.g. Office maintenance'}
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
+              <label className="flex items-start gap-2.5 p-3 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50">
+                <input
+                  type="checkbox"
+                  checked={isFestival}
+                  onChange={(e) => setIsFestival(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-pink-600"
+                />
+                <span className="text-xs text-slate-700">
+                  <span className="font-semibold text-slate-900 inline-flex items-center gap-1">
+                    <PartyPopper className="w-3.5 h-3.5 text-pink-600" /> This is a festival
+                  </span>
+                  <span className="block text-slate-500 mt-0.5">
+                    Employees will see a &ldquo;Happy {reason.trim() || 'festival'}!&rdquo; greeting on that day.
+                  </span>
+                </span>
+              </label>
+
+              <div className="text-xs text-slate-600">
+                <p className="font-medium text-slate-700 mb-1">Selected dates ({selectedDates.length})</p>
+                {selectedDates.length === 0 ? (
+                  <p className="text-slate-400">No dates selected yet.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedDates.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => toggleDate(d)}
+                        aria-label={`Remove ${d}`}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 font-mono text-[11px] text-slate-700 hover:bg-slate-200"
+                      >
+                        {d}
+                        <X className="w-3 h-3" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {feedback && (
+                <p className={`text-xs font-medium ${feedback.tone === 'ok' ? 'text-emerald-700' : 'text-red-700'}`}>
+                  {feedback.text}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="h-10 px-4 rounded-lg bg-[#0B1B3B] hover:bg-[#132B5C] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <CalendarPlus className="w-4 h-4" />
+                <span>{saving ? 'Saving…' : 'Fix Holidays'}</span>
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -608,9 +721,13 @@ export function AdminHolidaysView({
           holidays.map((h) => (
             <div key={h.id} className="p-4 flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold text-[#0B1B3B]">{h.name}</p>
+                <p className="text-sm font-semibold text-[#0B1B3B] inline-flex items-center gap-1.5">
+                  {h.category === 'Festival Holidays' && <PartyPopper className="w-3.5 h-3.5 text-pink-600" />}
+                  {h.name}
+                </p>
                 <p className="text-xs text-slate-500">
-                  <span className="font-mono tabular-nums">{h.holidayDate}</span> · {h.category} · {h.scope}
+                  <span className="font-mono tabular-nums">{h.holidayDate}</span> ·{' '}
+                  {h.category === 'Festival Holidays' ? 'Festival' : h.category} · {h.scope}
                 </p>
                 {h.description && <p className="text-xs text-slate-600 mt-0.5">{h.description}</p>}
               </div>
@@ -618,7 +735,7 @@ export function AdminHolidaysView({
                 <button
                   type="button"
                   onClick={() => handleDelete(h.id)}
-                  aria-label={`Delete holiday ${h.name}`}
+                  aria-label={`Delete holiday ${h.name} on ${h.holidayDate}`}
                   className="p-2 text-slate-400 hover:text-red-600 rounded-lg"
                 >
                   <Trash2 className="w-4 h-4" />
