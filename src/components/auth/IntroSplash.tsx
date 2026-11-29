@@ -1,37 +1,63 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { getIstTimeHHMM } from '../../utils/workforce';
 
 interface IntroSplashProps {
   onComplete: () => void;
 }
 
-const LOGO_FRAME_A = '/src/assets/images/clay_logo_intro_a_1795770754859.jpg';
-const LOGO_FRAME_B = '/src/assets/images/clay_logo_intro_b_1795770753936.jpg';
+const BASE = '/assets/brand/intro';
+const LOGO_FULL = `${BASE}/logo-full.webp`;
 
-const WORDMARK = 'SHT Flow';
-const TAGLINE = ['One', 'Workspace.', 'Every', 'Task.', 'One', 'Team.'];
+/**
+ * The SHT logo cut into its five real parts (same canvas size, so they stack exactly).
+ * fx / fy: where each part starts, as a % of the emblem size; fr: starting rotation.
+ */
+const PIECES = [
+  { src: `${BASE}/piece-1.webp`, fx: '165%', fy: '-25%', fr: '28deg' }, // right "H"
+  { src: `${BASE}/piece-2.webp`, fx: '-15%', fy: '-175%', fr: '-32deg' }, // top
+  { src: `${BASE}/piece-3.webp`, fx: '-175%', fy: '-35%', fr: '-22deg' }, // upper-left "S"
+  { src: `${BASE}/piece-4.webp`, fx: '20%', fy: '175%', fr: '30deg' }, // bottom
+  { src: `${BASE}/piece-5.webp`, fx: '-160%', fy: '120%', fr: '42deg' }, // lower-left
+];
 
-// Timeline (ms). The exit is a white circle that opens out of the logo onto the white login screen.
-const EXIT_AT = 3900;
-const COMPLETE_AT = 4500;
-const REDUCED_MOTION_COMPLETE_AT = 1600;
+// Onion-skin "motion frames" trailing each piece while it flies in
+const GHOST_FRAMES = [
+  { delayMs: 70, opacity: 0.28 },
+  { delayMs: 140, opacity: 0.14 },
+];
 
-function istGreeting(): string {
-  const hour = Number(getIstTimeHHMM().split(':')[0]);
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
+const SPARKLES = [
+  { top: '4%', left: '18%', size: 14, delay: 0 },
+  { top: '10%', left: '86%', size: 18, delay: 60 },
+  { top: '46%', left: '-6%', size: 12, delay: 120 },
+  { top: '52%', left: '104%', size: 14, delay: 30 },
+  { top: '92%', left: '12%', size: 16, delay: 90 },
+  { top: '96%', left: '80%', size: 12, delay: 150 },
+];
+
+// Timeline (ms after the pieces have loaded)
+const EXIT_AT = 3500;
+const COMPLETE_AT = 4000;
+const REDUCED_MOTION_COMPLETE_AT = 1400;
+const MAX_WAIT_FOR_IMAGES = 2500;
 
 function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function preload(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = src;
+  });
 }
 
 export function IntroSplash({ onComplete }: IntroSplashProps) {
+  const [ready, setReady] = useState(false);
   const [exiting, setExiting] = useState(false);
   const completedRef = useRef(false);
-  const [greeting] = useState(istGreeting);
 
   const finish = () => {
     if (completedRef.current) return;
@@ -39,7 +65,21 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
     onComplete();
   };
 
+  // Start only once every piece is loaded, so no part flies in half-drawn
   useEffect(() => {
+    let cancelled = false;
+    const fallback = window.setTimeout(() => !cancelled && setReady(true), MAX_WAIT_FOR_IMAGES);
+    Promise.all([LOGO_FULL, ...PIECES.map((p) => p.src)].map(preload)).then(() => {
+      if (!cancelled) setReady(true);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallback);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     const reduced = prefersReducedMotion();
     const exitTimer = reduced ? undefined : window.setTimeout(() => setExiting(true), EXIT_AT);
     const doneTimer = window.setTimeout(finish, reduced ? REDUCED_MOTION_COMPLETE_AT : COMPLETE_AT);
@@ -48,7 +88,7 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
       window.clearTimeout(doneTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready]);
 
   const skip = () => {
     if (prefersReducedMotion()) {
@@ -56,133 +96,101 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
       return;
     }
     setExiting(true);
-    window.setTimeout(finish, 420);
+    window.setTimeout(finish, 400);
   };
 
   return (
     <div
-      className="sht-intro h-screen w-full relative overflow-hidden bg-[#071331] text-white select-none"
+      className={`sht-intro h-screen w-full relative overflow-hidden bg-white select-none ${ready ? 'is-ready' : ''} ${
+        exiting ? 'is-exiting' : ''
+      }`}
       role="dialog"
       aria-label="Welcome to SHT Flow"
     >
-      {/* Stage: breathing glow + drifting hexagon pattern */}
-      <div className="sht-intro-glow absolute inset-0" aria-hidden="true" />
-      <div className="sht-intro-hexgrid absolute inset-0" aria-hidden="true" />
+      <div className="sht-intro-backdrop absolute inset-0" aria-hidden="true" />
 
       <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
-        <div className={`flex flex-col items-center text-center ${exiting ? 'sht-intro-content-out' : ''}`}>
-          {/* Emblem */}
-          <div className="relative w-[230px] h-[230px] sm:w-[280px] sm:h-[280px]">
-            {/* Outer dashed ring, slowly turning */}
-            <svg viewBox="0 0 200 200" className="sht-intro-ring absolute inset-0 w-full h-full" aria-hidden="true">
+        <div className="sht-intro-stage flex flex-col items-center text-center">
+          {/* Emblem: five logo parts that fly in together and join */}
+          <div
+            className="sht-intro-emblem relative"
+            style={{ width: 'min(230px, 56vw)', aspectRatio: '521 / 612' }}
+          >
+            {/* Flash ring when the parts join */}
+            <svg viewBox="0 0 200 200" className="sht-intro-ring absolute inset-[-22%] w-[144%] h-[144%]" aria-hidden="true">
               <polygon
-                points="100,2 185,51 185,149 100,198 15,149 15,51"
+                points="100,8 180,54 180,146 100,192 20,146 20,54"
                 fill="none"
-                stroke="rgba(147,197,253,0.28)"
-                strokeWidth="0.8"
-                strokeDasharray="2 5"
-              />
-            </svg>
-            {/* Hexagon outline drawing itself */}
-            <svg viewBox="0 0 200 200" className="absolute inset-0 w-full h-full" aria-hidden="true">
-              <defs>
-                <linearGradient id="sht-intro-stroke" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#60A5FA" />
-                  <stop offset="100%" stopColor="#1D4ED8" />
-                </linearGradient>
-              </defs>
-              <polygon
-                className="sht-intro-draw"
-                points="100,14 175,57 175,143 100,186 25,143 25,57"
-                fill="none"
-                stroke="url(#sht-intro-stroke)"
-                strokeWidth="2.2"
+                stroke="#3B82F6"
+                strokeWidth="2.5"
                 strokeLinejoin="round"
-                pathLength={1}
               />
             </svg>
 
-            {/* White clay tile with the stop-motion clay logo */}
-            <div className="sht-intro-tile absolute inset-[18%] bg-white shadow-[0_24px_60px_-12px_rgba(0,0,0,0.55)]">
-              <img
-                src={LOGO_FRAME_A}
-                alt="SHT Flow claymation logo"
-                className="absolute inset-[9%] w-[82%] h-[82%] object-contain"
-                draggable={false}
-              />
-              <img
-                src={LOGO_FRAME_B}
-                alt=""
+            <div className="sht-intro-logo absolute inset-0" role="img" aria-label="Sakith Harvan Technologies logo">
+              {PIECES.map((piece, i) => {
+                const vars = { '--fx': piece.fx, '--fy': piece.fy, '--fr': piece.fr } as CSSProperties;
+                return (
+                  <div key={piece.src} className="absolute inset-0" aria-hidden="true">
+                    {GHOST_FRAMES.map((g) => (
+                      <img
+                        key={g.delayMs}
+                        src={piece.src}
+                        alt=""
+                        draggable={false}
+                        className="sht-intro-ghost absolute inset-0 w-full h-full"
+                        style={{ ...vars, animationDelay: `${g.delayMs}ms`, ['--ghost-opacity' as string]: g.opacity }}
+                      />
+                    ))}
+                    <img
+                      src={piece.src}
+                      alt=""
+                      draggable={false}
+                      className="sht-intro-piece absolute inset-0 w-full h-full"
+                      style={{ ...vars, zIndex: 2 + i }}
+                    />
+                  </div>
+                );
+              })}
+
+              {/* Shine: a light band sweeping across the joined logo (masked to the logo shape) */}
+              <div
+                className="sht-intro-shine absolute inset-0 z-10"
+                style={{ maskImage: `url(${LOGO_FULL})`, WebkitMaskImage: `url(${LOGO_FULL})` }}
                 aria-hidden="true"
-                className="sht-intro-frame-b absolute inset-[9%] w-[82%] h-[82%] object-contain"
-                draggable={false}
               />
             </div>
 
-            {/* The two clay dots from the logo, orbiting */}
-            <div className="sht-intro-orbit absolute inset-0" aria-hidden="true">
-              <span className="sht-intro-ball absolute top-[3%] left-1/2 w-3.5 h-3.5 -ml-[7px] rounded-full" />
-            </div>
-            <div className="sht-intro-orbit sht-intro-orbit-2 absolute inset-0" aria-hidden="true">
-              <span className="sht-intro-ball absolute top-[3%] left-1/2 w-2.5 h-2.5 -ml-[5px] rounded-full" />
-            </div>
+            {SPARKLES.map((s, i) => (
+              <svg
+                key={i}
+                viewBox="0 0 24 24"
+                className="sht-intro-sparkle absolute"
+                style={{ top: s.top, left: s.left, width: s.size, height: s.size, animationDelay: `${1350 + s.delay}ms` }}
+                aria-hidden="true"
+              >
+                <path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0Z" fill="#60A5FA" />
+              </svg>
+            ))}
           </div>
 
-          {/* Wordmark: letters rise one by one in stop-motion steps */}
-          <h1
-            className="mt-8 font-display text-4xl sm:text-5xl font-extrabold tracking-tight flex"
-            aria-label={WORDMARK}
-          >
-            {WORDMARK.split('').map((ch, i) => (
-              <span
-                key={i}
-                aria-hidden="true"
-                className="sht-intro-letter inline-block"
-                style={{ animationDelay: `${1450 + i * 70}ms`, width: ch === ' ' ? '0.3em' : undefined }}
-              >
-                {ch === ' ' ? ' ' : ch}
-              </span>
-            ))}
+          <h1 className="sht-intro-title mt-10 font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-[#0B1B3B]">
+            SHT Flow
           </h1>
-
-          <p className="mt-2 text-xs sm:text-sm font-medium tracking-[0.2em] uppercase text-blue-300/90 sht-intro-fade" style={{ animationDelay: '2000ms' }}>
+          <p className="sht-intro-subtitle mt-2 text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-blue-700">
             Sakith Harvan Technologies
           </p>
-
-          <p className="mt-5 text-sm sm:text-base text-blue-100/85 flex flex-wrap justify-center gap-x-1.5">
-            {TAGLINE.map((word, i) => (
-              <span key={i} className="sht-intro-fade inline-block" style={{ animationDelay: `${2250 + i * 90}ms` }}>
-                {word}
-              </span>
-            ))}
-          </p>
-
-          <div
-            className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs text-blue-100 sht-intro-fade"
-            style={{ animationDelay: '2850ms' }}
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 sht-intro-pulse" aria-hidden="true" />
-            {greeting} — your workspace is ready
-          </div>
-
-          {/* Progress line */}
-          <div className="mt-6 w-44 h-[3px] rounded-full bg-white/10 overflow-hidden" aria-hidden="true">
-            <div className="sht-intro-progress h-full w-full rounded-full bg-linear-to-r from-blue-400 to-blue-600" />
-          </div>
         </div>
       </main>
 
       <button
         type="button"
         onClick={skip}
-        className="absolute z-20 bottom-6 right-6 inline-flex items-center gap-1.5 rounded-full px-4 py-2 min-h-[40px] text-xs font-semibold text-blue-100 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 transition-colors"
+        className="absolute z-20 bottom-6 right-6 inline-flex items-center gap-1.5 rounded-full px-4 py-2 min-h-[40px] text-xs font-semibold text-slate-600 hover:text-[#0B1B3B] bg-white/80 hover:bg-slate-50 border border-slate-200 transition-colors"
       >
         Skip
         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
-
-      {/* Exit: white circle opens out of the emblem onto the login screen */}
-      {exiting && <div className="sht-intro-wipe absolute inset-0 z-30 bg-white" aria-hidden="true" />}
     </div>
   );
 }
