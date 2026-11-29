@@ -5,6 +5,8 @@ import {
   canActorApproveLeave,
   computeAttendanceStatus,
   getTargetWorkMinutes,
+  isWeeklyOffDate,
+  listUpcomingWeeklyOffDates,
   computeNotPunchedInCandidates,
   evaluateAbsenceRule,
   generateCsvContent,
@@ -313,3 +315,15 @@ test('computeNotPunchedInCandidates returns only active unpunched candidates wit
 });
 
 
+
+test('every Sunday (and only Sunday) is a fixed weekly off', () => {
+  assert.equal(isWeeklyOffDate('2026-11-29'), true); // Sunday
+  assert.equal(isWeeklyOffDate('2026-11-28'), false); // Saturday is a working day
+  assert.equal(isWeeklyOffDate('2026-11-30'), false); // Monday
+  assert.equal(isWeeklyOffDate('2027-01-03'), true); // Sunday across a year boundary
+});
+
+test('listUpcomingWeeklyOffDates lists the coming Sundays', () => {
+  assert.deepEqual(listUpcomingWeeklyOffDates('2026-11-28', 14), ['2026-11-29', '2026-12-06']);
+  assert.deepEqual(listUpcomingWeeklyOffDates('2026-11-30', 6), ['2026-12-06']);
+});

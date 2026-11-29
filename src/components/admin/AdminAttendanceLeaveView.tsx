@@ -612,19 +612,28 @@ export function AdminHolidaysView({
                   const date = `${month}-${String(day).padStart(2, '0')}`;
                   const isSelected = selectedDates.includes(date);
                   const existing = holidayByDate.get(date);
+                  const isSunday = new Date(Date.UTC(year, monthNum - 1, day)).getUTCDay() === 0;
                   return (
                     <button
                       key={date}
                       type="button"
                       onClick={() => toggleDate(date)}
                       aria-pressed={isSelected}
-                      title={existing ? `Already a holiday: ${existing.name}` : date}
+                      title={
+                        existing
+                          ? `Already a holiday: ${existing.name}`
+                          : isSunday
+                            ? `${date} · Sunday weekly off (already a day off)`
+                            : date
+                      }
                       className={`h-9 rounded-lg text-xs font-semibold tabular-nums border transition-colors ${
                         isSelected
                           ? 'bg-[#0B1B3B] border-[#0B1B3B] text-white'
                           : existing
                             ? 'bg-pink-50 border-pink-300 text-pink-900'
-                            : date === today
+                            : isSunday
+                              ? 'bg-slate-100 border-slate-200 text-slate-400'
+                              : date === today
                               ? 'border-blue-400 text-blue-800 hover:bg-blue-50'
                               : 'border-slate-200 text-slate-700 hover:bg-slate-50'
                       }`}
@@ -637,6 +646,8 @@ export function AdminHolidaysView({
               <p className="text-[11px] text-slate-500">
                 <span className="inline-block w-2.5 h-2.5 rounded-sm bg-pink-300 align-middle mr-1" />
                 Already declared
+                <span className="inline-block w-2.5 h-2.5 rounded-sm bg-slate-300 align-middle ml-3 mr-1" />
+                Sunday · fixed weekly off for everyone
               </p>
             </div>
 

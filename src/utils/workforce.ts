@@ -58,6 +58,33 @@ export function formatIstClock(iso: string | Date | null | undefined): string {
   }).format(d);
 }
 
+/** Every Sunday is a fixed weekly off for the whole organisation. */
+export const FIXED_WEEKLY_OFF_DAYS = ['Sunday'] as const;
+
+/** Weekday name (e.g. 'Sunday') of a YYYY-MM-DD date in IST. */
+export function getIstWeekdayName(dateStr: string): string {
+  return new Date(`${dateStr}T12:00:00+05:30`).toLocaleDateString('en-US', {
+    weekday: 'long',
+    timeZone: ORG_TIMEZONE,
+  });
+}
+
+export function isWeeklyOffDate(dateStr: string): boolean {
+  return (FIXED_WEEKLY_OFF_DAYS as readonly string[]).includes(getIstWeekdayName(dateStr));
+}
+
+/** The weekly-off dates (YYYY-MM-DD) from `fromDate` (inclusive) through the next `days` days. */
+export function listUpcomingWeeklyOffDates(fromDate: string, days: number): string[] {
+  const result: string[] = [];
+  const start = new Date(`${fromDate}T12:00:00Z`);
+  for (let i = 0; i <= days; i++) {
+    const d = new Date(start.getTime() + i * 86400000);
+    const dateStr = d.toISOString().slice(0, 10);
+    if (isWeeklyOffDate(dateStr)) result.push(dateStr);
+  }
+  return result;
+}
+
 export function parseTimeToMinutes(hhmm: string): number {
   const parts = hhmm.trim().split(':');
   const h = Number(parts[0] ?? 0);

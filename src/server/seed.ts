@@ -118,7 +118,7 @@ export async function ensureSeeded(): Promise<void> {
           absenceDeadlineTime: '13:00',
           halfDayThresholdHours: 4,
           defaultBreakMinutes: 60,
-          weeklyOffDaysJson: JSON.stringify(['Saturday', 'Sunday']),
+          weeklyOffDaysJson: JSON.stringify(['Sunday']),
           leaveApprovalHierarchy: 'team_leader_then_admin',
           policyVersion: '2026.1',
           retentionDays: 1825,

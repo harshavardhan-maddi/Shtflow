@@ -27,6 +27,7 @@ import {
   getIstDateString,
   getIstTimeHHMM,
   getTargetWorkMinutes,
+  isWeeklyOffDate,
   isWorkforceCandidate,
   sanitizeLeaveForViewer,
   validateTaskTransition,
@@ -121,7 +122,7 @@ router.get('/dashboard/overview', requireAuth, async (req: AuthRequest, res) => 
           absenceDeadlineHHMM: settings?.absenceDeadlineTime ?? '13:00',
           hasAttendanceRecord: false,
           isHoliday: isTodayHoliday,
-          isWeeklyOff: false,
+          isWeeklyOff: isWeeklyOffDate(today),
           isOnApprovedLeave: approvedTodayLeaveEmpIds.has(emp.id),
           staffAddedDate: addedDate,
           dateOfJoining: emp.dateOfJoining,
@@ -215,7 +216,8 @@ router.get('/dashboard/overview', requireAuth, async (req: AuthRequest, res) => 
       todayAttendanceByEmpId: todayAttByEmp,
       activeSessionEmpIds,
       approvedLeaveEmpIds: approvedTodayLeaveEmpIds,
-      isTodayHoliday,
+      // No one is expected to punch in on a holiday or the Sunday weekly off
+      isTodayHoliday: isTodayHoliday || isWeeklyOffDate(today),
       teamNameById,
     });
 
@@ -576,7 +578,8 @@ router.get('/attendance', requireAuth, async (req: AuthRequest, res) => {
       todayAttendanceByEmpId: todayAttByEmp,
       activeSessionEmpIds: new Set(todayActiveSessions.map((s) => s.employeeId)),
       approvedLeaveEmpIds: approvedTodayLeaveEmpIds,
-      isTodayHoliday,
+      // No one is expected to punch in on a holiday or the Sunday weekly off
+      isTodayHoliday: isTodayHoliday || isWeeklyOffDate(today),
       teamNameById,
     });
 
@@ -1570,8 +1573,6 @@ router.get('/calendar', requireAuth, async (req: AuthRequest, res) => {
     const filterTeamId = req.query.teamId ? Number(req.query.teamId) : null;
     const filterDepartment = String(req.query.department ?? '').trim();
 
-    const [settings] = await db.select().from(organisationSettings).limit(1);
-    const weeklyOffs: string[] = JSON.parse(settings?.weeklyOffDaysJson ?? '["Saturday","Sunday"]');
     const allEmps = await db.select().from(employees);
     const empMap = new Map(allEmps.map((e) => [e.id, e]));
     const allAtt = await db.select().from(attendance);
@@ -1595,7 +1596,8 @@ router.get('/calendar', requireAuth, async (req: AuthRequest, res) => {
         weekday: 'long',
         timeZone: 'Asia/Kolkata',
       });
-      const isWeeklyOff = weeklyOffs.includes(weekday);
+      // Every Sunday is a fixed weekly off
+      const isWeeklyOff = isWeeklyOffDate(dateStr);
       const dayHolidays = allHolidays.filter(
         (h) =>
           h.holidayDate === dateStr &&
@@ -1637,13 +1639,13 @@ router.get('/calendar', requireAuth, async (req: AuthRequest, res) => {
           );
 
       let primaryStatus = 'No Record';
-      if (isBeforeAddedWithoutRecord) primaryStatus = 'No Record';
-      else if (dayHolidays.length > 0) primaryStatus = 'Holiday';
+      // Holidays and the Sunday weekly off are organisation-wide, so they show on every date
+      if (dayHolidays.length > 0) primaryStatus = 'Holiday';
+      else if (isWeeklyOff) primaryStatus = 'Weekly Off';
+      else if (isBeforeAddedWithoutRecord) primaryStatus = 'No Record';
       else if (empLeave) primaryStatus = 'Approved Leave';
       else if (empPerm && !empAtt) primaryStatus = 'Permission';
-      // Attendance recorded on a weekly-off day still shows as Present / Partial
       else if (empAtt) primaryStatus = resolveLiveAttendanceStatus(empAtt, targetEmp, today);
-      else if (isWeeklyOff) primaryStatus = 'Weekly Off';
       else if (dateStr < today) primaryStatus = 'Absent';
       else primaryStatus = 'Future';
 

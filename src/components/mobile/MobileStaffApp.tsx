@@ -19,7 +19,12 @@ import {
   Users,
 } from 'lucide-react';
 import { apiRequest, subscribeRealtime } from '../../lib/api';
-import { formatDurationMinutes, formatIstClock, getIstDateString } from '../../utils/workforce';
+import {
+  formatDurationMinutes,
+  formatIstClock,
+  getIstDateString,
+  listUpcomingWeeklyOffDates,
+} from '../../utils/workforce';
 import type {
   AttendanceRecord,
   CalendarDayItem,
@@ -472,6 +477,22 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
     (h) => h.holidayDate === todayIst && h.category === 'Festival Holidays',
   );
 
+  // Upcoming days off: admin-declared holidays plus every Sunday (fixed weekly off) for the next ~3 months
+  const upcomingDeclared = holidays.filter((h) => h.holidayDate >= todayIst);
+  const declaredDates = new Set(upcomingDeclared.map((h) => h.holidayDate));
+  const upcomingDaysOff = [
+    ...upcomingDeclared.map((h) => ({
+      key: `h-${h.id}`,
+      name: h.name,
+      date: h.holidayDate,
+      detail: h.category === 'Festival Holidays' ? 'Festival holiday' : `${h.category} · ${h.scope}`,
+      isWeeklyOff: false,
+    })),
+    ...listUpcomingWeeklyOffDates(todayIst, 90)
+      .filter((d) => !declaredDates.has(d))
+      .map((d) => ({ key: `wo-${d}`, name: 'Sunday', date: d, detail: 'Weekly Off', isWeeklyOff: true })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+
   const targetWorkMins = (todayAtt?.dailyWorkingHours ?? 8) * 60;
   const currentWorkedMins =
     todayAtt?.state === 'PUNCHED_IN'
@@ -787,10 +808,13 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
                       </button>
                     </div>
                     <div className="divide-y divide-slate-100">
-                      {holidays.slice(0, 4).map((h) => (
-                        <div key={h.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-slate-900 truncate">{h.name}</span>
-                          <span className="font-mono text-slate-500 tabular-nums shrink-0">{h.holidayDate}</span>
+                      {upcomingDaysOff.slice(0, 4).map((h) => (
+                        <div key={h.key} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                          <span className="min-w-0 truncate">
+                            <span className="font-semibold text-slate-900">{h.name}</span>
+                            {h.isWeeklyOff && <span className="text-slate-500"> · Weekly Off</span>}
+                          </span>
+                          <span className="font-mono text-slate-500 tabular-nums shrink-0">{h.date}</span>
                         </div>
                       ))}
                     </div>
@@ -1742,17 +1766,23 @@ export function MobileStaffApp({ session, onSwitchToAdmin, onLogout }: MobileSta
       <BottomSheet
         open={sheet === 'holidays'}
         onClose={() => setSheet(null)}
-        title="Official Holidays"
-        subtitle="Applicable organisation and team holidays"
+        title="Holidays & Weekly Offs"
+        subtitle="Every Sunday is a weekly off · plus holidays declared by admin"
       >
         <div className="divide-y divide-slate-100">
-          {holidays.map((h) => (
-            <div key={h.id} className="py-3">
+          {upcomingDaysOff.map((h) => (
+            <div key={h.key} className="py-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-[#0B1B3B]">{h.name}</p>
-                <span className="text-xs font-mono text-blue-700 tabular-nums">{h.holidayDate}</span>
+                <p className={`text-sm font-semibold ${h.isWeeklyOff ? 'text-slate-600' : 'text-[#0B1B3B]'}`}>
+                  {h.name}
+                </p>
+                <span
+                  className={`text-xs font-mono tabular-nums ${h.isWeeklyOff ? 'text-slate-500' : 'text-blue-700'}`}
+                >
+                  {h.date}
+                </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">{h.category} · {h.scope}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{h.detail}</p>
             </div>
           ))}
         </div>
